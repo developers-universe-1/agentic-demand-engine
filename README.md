@@ -11,6 +11,15 @@ An MCP-native demand generation server. Expose LinkedIn signal detection, ICP sc
 
 **Demo mode works without API keys.** Clone, `npm install`, `npm run dev`, and explore the full dashboard instantly.
 
+## What this demonstrates
+
+Built as evidence of forward-deployed / customer-facing engineering work:
+
+- **Typed MCP tool design** — demand-gen capabilities (signal detection, ICP scoring, enrichment, CRM routing) exposed as schema-validated MCP tools (`src/mcp/server.ts`) that any MCP host can discover and invoke, with a full JSON-RPC stdio transport implementation.
+- **Integration architecture for external systems** — adapter-style tool servers for LinkedIn, Apollo, Clearbit, Salesforce, and HubSpot behind a uniform tool interface, so the agent layer stays decoupled from vendor APIs.
+- **LLM pipeline design** — streaming ICP scoring engine (`src/lib/agent/scorer.ts`) with Zod-validated structured output, plus an observability dashboard that traces every tool call the agent makes.
+- **Production data modeling** — typed lead, engagement, and watchlist models with a zero-config demo mode (deterministic mock data) that lets a customer or reviewer validate the full scan → score → enrich → route pipeline without credentials.
+
 ## One-Line Install
 
 **Claude Desktop** — paste into `claude_desktop_config.json`:
@@ -196,3 +205,10 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) for how to add tools, run tests, and su
 ## License
 
 MIT
+
+## Related
+
+- [developers-universe-1](https://github.com/developers-universe-1) — FDE profile: case studies, post-mortems, production AI evals
+- [agentic-revenue-intelligence](https://github.com/developers-universe-1/agentic-revenue-intelligence)
+- [agentic-sales-engine](https://github.com/developers-universe-1/agentic-sales-engine)
+- [agentic-outreach-engine](https://github.com/developers-universe-1/agentic-outreach-engine)

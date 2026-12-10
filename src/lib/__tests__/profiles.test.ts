@@ -178,3 +178,46 @@ it('rejects contradictory complete snapshots with the same observation version',
   expect(await syncProfileTracker(id, batch([], -10000, { engagements_complete: true }))).toMatchObject({ status: 'partial' })
   expect((await views(id)).total).toBe(1)
 })
+it.each(['We are not looking for outbound recommendations', 'I am no longer looking for outbound recommendations', 'We don’t need help with outbound'])('never treats a negated request as positive evidence: %s', async wording => {
+  const id = await active()
+  await syncProfileTracker(id, batch([{ ...comment(), comment_text: wording }]))
+  expect((await views(id)).total).toBe(0)
+  const person = (await views(id, { include_unqualified: true })).engagers[0]
+  expect(person.explicit_intent).toBeNull()
+  await expect(executeProfile('draft_engagement_outreach', { tracker_id: id, person_id: person.person_id, channel: 'email', offer: 'Help', call_to_action: 'Interested?' })).rejects.toThrow('no draft')
+})
+it('does not invent source conflicts from different provider IDs or equivalent profile metadata', async () => {
+  const registry = join(directory, 'sources.json'); process.env.DEMAND_PROFILE_SOURCES = registry
+  writeFileSync(registry, JSON.stringify(['one', 'two'].map(id => ({ id, namespace: id, type: 'file', label: id, path: `${id}.json` }))))
+  writeFileSync(join(directory, 'one.json'), JSON.stringify(batch([comment()])))
+  writeFileSync(join(directory, 'two.json'), JSON.stringify(batch([{ ...comment(), engagement_id: 'provider-comment-99', engager: { ...person(), engager_id: 'provider-person-99', company: 'Example Company' } }])))
+  const id = await active({ source_ids: ['one', 'two'] }); await syncProfileTracker(id)
+  expect((await views(id)).total).toBe(1)
+  expect((await views(id)).engagers[0].evidence).toHaveLength(1)
+  expect((await views(id)).engagers[0].evidence[0].source_ids).toEqual(['one', 'two'])
+})
+it('does not renew unknown engagement occurrence when another source refreshes the same reaction', async () => {
+  const registry = join(directory, 'sources.json'); process.env.DEMAND_PROFILE_SOURCES = registry
+  writeFileSync(registry, JSON.stringify(['one', 'two'].map(id => ({ id, namespace: id, type: 'file', label: id, path: `${id}.json` }))))
+  const old = batch([reaction()], -40 * 86400000); old.posts[0].published_at = iso(-50 * 86400000)
+  writeFileSync(join(directory, 'one.json'), JSON.stringify(old))
+  writeFileSync(join(directory, 'two.json'), JSON.stringify({ ...old, posts: old.posts.map(post => ({ ...post, engagements: [] })) }))
+  const id = await active({ source_ids: ['one', 'two'], recent_post_days: 90 }); await syncProfileTracker(id)
+  const fresh = batch([{ ...reaction(), engager: { ...person(), engager_id: 'provider-person-99' } }], -9000); fresh.posts[0].published_at = old.posts[0].published_at
+  writeFileSync(join(directory, 'two.json'), JSON.stringify(fresh)); await syncProfileTracker(id)
+  expect((await views(id)).total).toBe(0)
+  const row = (await views(id, { include_unqualified: true })).engagers[0]
+  expect(row.evidence[0].first_observed_at).toBe(old.observed_at)
+  expect(row.evidence[0].occurred_at).toBeNull()
+})
+
+it('still holds actual comment-content disagreements between equally fresh sources for review', async () => {
+  const registry = join(directory, 'sources.json'); process.env.DEMAND_PROFILE_SOURCES = registry
+  writeFileSync(registry, JSON.stringify(['one', 'two'].map(id => ({ id, namespace: id, type: 'file', label: id, path: `${id}.json` }))))
+  writeFileSync(join(directory, 'one.json'), JSON.stringify(batch([comment()])))
+  writeFileSync(join(directory, 'two.json'), JSON.stringify(batch([{ ...comment(), comment_text: 'Outbound systems are already working well' }])))
+  const id = await active({ source_ids: ['one', 'two'] }); await syncProfileTracker(id)
+  expect((await views(id)).total).toBe(0)
+  expect((await views(id, { include_unqualified: true, include_inactive: true })).engagers[0].decision).toBe('review')
+  expect(audience()).toHaveLength(0)
+})

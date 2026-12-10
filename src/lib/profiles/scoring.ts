@@ -22,6 +22,17 @@ export function profileExclusion(config: TrackerConfig, id: string, attributes: 
   if (attributes.company_domain && config.exclude_company_domains.some(value => normalizeDomain(attributes.company_domain!) === normalizeDomain(value) || normalizeDomain(attributes.company_domain!).endsWith(`.${normalizeDomain(value)}`))) return 'excluded company domain'
   return undefined
 }
+// Compare evidence about the engagement, not provider-local IDs or profile fields.
+function claimMeaning(row: ClaimRow) {
+  const { engagement, post_text } = JSON.parse(row.body) as ClaimBody
+  return JSON.stringify({ state: row.state, kind: engagement.kind, reaction_type: engagement.reaction_type ?? null, comment_text: engagement.comment_text ?? null, occurred_at: engagement.occurred_at ?? null, post_text })
+}
+function firstActiveObservation(claims: ClaimRow[]) {
+  const lastRemoval = Math.max(-Infinity, ...claims.filter(claim => claim.state === 'removed').map(claim => claim.observed_at))
+  const active = claims.filter(claim => claim.state === 'active' && claim.observed_at > lastRemoval)
+  // A new provider observing an existing event must not renew unknown occurrence time.
+  return active.length ? Math.min(...active.map(claim => claim.first_observed_at > lastRemoval ? claim.first_observed_at : claim.observed_at)) : claims[0].first_observed_at
+}
 export function scoreProfilePerson(trackerId: string, config: TrackerConfig, personId: string, now = Date.now()): ProfileEngagerView {
   const db = profileDb(), person: PersonBody = readPerson(personId)
   const attributes = { ...person.attributes }
@@ -38,11 +49,11 @@ export function scoreProfilePerson(trackerId: string, config: TrackerConfig, per
   for (const [key, claims] of grouped) {
     const newest = claims[0], body = JSON.parse(newest.body) as ClaimBody
     const current = claims.filter(claim => claim.observed_at === newest.observed_at)
-    const conflict = new Set(current.map(claim => `${claim.state}:${claim.body_hash}`)).size > 1
+    const conflict = new Set(current.map(claimMeaning)).size > 1
     const postRow = db.prepare('SELECT * FROM profile_posts WHERE tracker_id=? AND post_key=?').get(trackerId, newest.post_key) as PostRow
     const post = JSON.parse(postRow.body)
     const active = newest.state === 'active' && !conflict && !post.deleted
-    const firstObserved = Math.min(...current.filter(claim => claim.state === 'active').map(claim => claim.first_observed_at), newest.first_observed_at)
+    const firstObserved = firstActiveObservation(claims)
     const event = body.engagement
     const timestamp = event.occurred_at ? Date.parse(event.occurred_at) : firstObserved
     let reason = !active ? conflict ? 'conflicting source claims' : 'engagement removed or post deleted' : ''
@@ -52,7 +63,7 @@ export function scoreProfilePerson(trackerId: string, config: TrackerConfig, per
     if (active && body.post_text !== post.text) reason = 'post edited since this engagement snapshot; recheck its context'
     if (!matchesTopic) reason = 'post does not match configured topics'
     const comment = event.kind === 'comment' ? event.comment_text ?? '' : ''
-    const negative = /\b(disagree|not interested|do not recommend|don't recommend|no thanks|incorrect|you are wrong)\b/i.test(comment)
+    const negative = /\b(disagree|not interested|do not recommend|don't recommend|no thanks|incorrect|you are wrong)\b|\b(not|never|no longer)\s+(?:currently\s+)?(looking|seeking|switching|replacing|interested)\b|\b(do not|does not|don['’]?t|doesn['’]?t)\s+(need|want)\b/i.test(comment)
     const advert = /\b(we offer|buy now|book our demo|our services|sponsored)\b/i.test(comment)
     if (active && !reason && negative) { dissent = true; reason = 'negative or dissenting comment requires human review' }
     if (active && !reason && advert) reason = 'promotional comment is not positive engagement evidence'

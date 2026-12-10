@@ -1,0 +1,31 @@
+services:
+  web:
+    build:
+      context: .
+      target: runner
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file: .env
+    environment:
+      DEMAND_DATA_DIR: /app/data
+      DEMAND_MONITOR_SOURCES: /feeds/sources.json
+    volumes:
+      - demand-data:/app/data
+      - ./monitor-feeds:/feeds:ro
+    init: true
+    restart: unless-stopped
+  worker:
+    build:
+      context: .
+      target: monitor-worker
+    env_file: .env
+    environment:
+      DEMAND_DATA_DIR: /app/data
+      DEMAND_MONITOR_SOURCES: /feeds/sources.json
+    volumes:
+      - demand-data:/app/data
+      - ./monitor-feeds:/feeds:ro
+    init: true
+    restart: unless-stopped
+volumes:
+  demand-data:

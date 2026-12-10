@@ -38,3 +38,6 @@ next-env.d.ts
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal
+
+# Operator source registrations and incoming prospect feeds
+monitor-feeds/

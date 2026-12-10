@@ -43,3 +43,9 @@ Suggested human request:
 The skill passes the skill frontmatter validator and was accepted by the OpenClaw 2026.12.7 local-directory installer in an isolated state directory. Gateway execution was not tested because that environment has no Gateway credentials. CLI invocation, the synthetic demo and MCP/HTTP tools are tested separately. No ClawHub registration or marketplace security scan is claimed.
 
 Official format and install references: [Skills CLI](https://docs.openclaw.ai/cli/skills), [skill format](https://docs.openclaw.ai/clawhub/skill-format). Check your installed CLI help for version-specific behavior.
+
+## Recurring monitoring skill
+
+Install the separate skill with `openclaw skills install ./skills/intent-monitor`. Its setup and operational boundaries are in docs/INTENT_MONITOR.md. It uses the same CLI/MCP tools and requires a separately operated worker for recurring checks. Skill installation alone does not activate monitors or create a service.
+
+The intent-monitor skill also passed frontmatter validation and the OpenClaw 2026.12.7 isolated local-directory installer. The test Gateway was not connected; no live Gateway execution or marketplace listing is claimed.

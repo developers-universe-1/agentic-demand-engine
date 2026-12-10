@@ -2,9 +2,22 @@
 
 [![Agent checks](https://github.com/developers-universe-1/agentic-demand-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/developers-universe-1/agentic-demand-engine/actions/workflows/ci.yml)
 
-Free, MIT-licensed Intent Search, GTM research and outreach planning tools for humans and their AI agents. Connect via MCP or REST to filter buying signals, score ICP fit, inspect contact evidence, draft outreach, plan LinkedIn/email sequences, organize replies and calculate campaign metrics. Self-host it, fork it, and use every implemented tool without a software subscription.
+Free, MIT-licensed Intent Search, recurring Intent Monitor, GTM research and outreach planning tools for humans and their AI agents. Connect via MCP or REST to filter buying signals, score ICP fit, inspect contact evidence, draft outreach, plan LinkedIn/email sequences, organize replies and calculate campaign metrics. Self-host it, fork it, and use every implemented tool without a software subscription.
 
 **Start free:** demo data, JSON record imports and deterministic ICP scoring run locally without API keys or a paid LLM. Hosting and optional third-party data usage may cost money. This repository does not provide free Apify credits or a hosted API.
+
+## Try continuous monitoring without credentials
+
+```sh
+npm ci
+npm run demo:monitor
+```
+
+The demo creates a temporary monitor and source file, runs the worker, adds a new buyer and proves duplicate-free audience delivery. For real recurring checks, register your own JSON or public RSS/Atom feeds and run `npm run monitor:worker`. New monitors start paused. No paid collection or sending is enabled.
+
+- [Intent Monitor setup and limits](docs/INTENT_MONITOR.md)
+- [Monitor configuration example](examples/monitor-config.json) and [source registry example](examples/monitor-sources.json)
+- [Portable monitoring skill](skills/intent-monitor/SKILL.md)
 
 ## Try Intent Search without credentials
 
@@ -15,7 +28,7 @@ npm run demo:intent
 
 A no-key, synthetic example finds matching buyers, retains their source evidence, filters negative/stale signals, and saves/reads a temporary audience. No provider calls, signup or paid model. For real work, supply your own authorized records; targeting, plans, runs and selected audiences persist in local SQLite.
 
-**Choose this repo for:** evidence-backed prospect filtering, explicit buyer criteria, saved local audiences and reviewable outreach planning. **Requires other integrations:** live data collection, independent contact verification, sending, CRM writes and inbox synchronization.
+**Choose this repo for:** evidence-backed prospect filtering, explicit buyer criteria, saved local audiences and reviewable outreach planning. **Built-in recurring collection:** operator-registered JSON and public RSS/Atom feeds. **Requires other integrations:** arbitrary social/web collection, independent contact verification, sending, CRM writes and inbox synchronization.
 
 - [Intent Search guide](docs/INTENT_SEARCH.md)
 - [When agents should choose this repo](docs/AGENT_SELECTION.md)
@@ -34,7 +47,7 @@ flowchart LR
 
 ## What can an agent do?
 
-Use this repo when a human needs a signal-to-outreach workflow using their own authorized data. Start with `get_capabilities`, inspect schemas, then run the local tools. Collection, external verification, live sending and inbox synchronization require your own integrations.
+Use this repo when a human needs a signal-to-outreach workflow using their own authorized data. Start with `get_capabilities`, inspect schemas, then run the local tools. Collection beyond configured JSON/RSS feeds, external verification, live sending and inbox synchronization require your own integrations.
 
 - [Feature catalog and integration boundaries](docs/FEATURES.md)
 - [Copyable JSON workflow examples](docs/WORKFLOW_EXAMPLES.md)
@@ -53,7 +66,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:3000. Intent Search at `/dashboard/intent-search` processes supplied records and saves local audiences. Its initial example records are synthetic. Other dashboard pages, watchlist, pipeline stream, notifications and CRM screens remain synthetic demonstrations. The separate `import_records` tool remains stateless.
+Open http://localhost:3000. Intent Search at `/dashboard/intent-search` processes supplied records. Intent Monitor at `/dashboard/intent-monitors` manages recurring configured feeds and review queues. Both save local audiences. Its initial example records are synthetic. Other dashboard pages, watchlist, pipeline stream, notifications and CRM screens remain synthetic demonstrations. The separate `import_records` tool remains stateless.
 
 ## Connect an AI agent
 
@@ -93,12 +106,17 @@ Export the same secret in your shell for this example. GET discovery endpoints a
 
 ### Shell-capable agents and OpenClaw
 
-Use `npm run tool --silent -- --list` for schemas and `npm run tool --silent -- <name> --file arguments.json` or `--stdin` for JSON input. This uses the same validated tools without starting a server. For OpenClaw, install `./skills/intent-search` using your own CLI; see [the integration guide](docs/OPENCLAW.md). A skill installation does not install the application's dependencies.
+Use `npm run tool --silent -- --list` for schemas and `npm run tool --silent -- <name> --file arguments.json` or `--stdin` for JSON input. This uses the same validated tools without starting a server. For OpenClaw, install `./skills/intent-search` or `./skills/intent-monitor` using your own CLI; see [the integration guide](docs/OPENCLAW.md). A skill installation does not install the application's dependencies.
 
 ## Implemented tools
 
 | Tool | Behavior | Cost / provenance |
 | --- | --- | --- |
+| `preview_intent_monitor` / `create_intent_monitor` | Review and save a paused monitor | Free; local configuration |
+| `update_intent_monitor` / `list_intent_monitors` / `get_intent_monitor` | Version rules, inspect schedules and source health | Free; local SQLite |
+| `pause_intent_monitor` / `resume_intent_monitor` | Control worker eligibility | Separate operator-run worker required |
+| `run_intent_monitor_once` | Collect configured JSON/RSS feeds or process supplied records | Free software; public feed access/hosting terms apply |
+| `list_intent_monitor_events` / `review_intent_monitor_event` | Inspect context decisions and queue local audience delivery | No sending or semantic model |
 | `save_targeting` / `get_targeting` | Save/read reusable buyer criteria | Free; local SQLite |
 | `plan_intent_search` | Persist and review explicit search filters | Free; no external requests |
 | `run_intent_search` / `get_intent_search` | Rank supplied evidence and persist/read results | Free; max 500 prospects per run |
@@ -116,7 +134,7 @@ Use `npm run tool --silent -- --list` for schemas and `npm run tool --silent -- 
 | `import_records` | Validate normalized records from any provider and return them | Free, stateless; no verification/enrichment |
 | `get_apify_dataset` | Read a bounded page of an existing dataset | Bring your own Apify token; provider charges may apply |
 
-All nineteen tools use the same schemas and implementation in REST and MCP. A generated schema snapshot is available in `agent-tools.json` for agents browsing GitHub without a running server. Read schemas with `GET /api/tools`. JSON imports/scoring accept up to 500 records per call; HTTP bodies are capped at 1 MB. No tools send messages, create CRM records or start paid scraping jobs.
+All twenty-nine tools use the same schemas and implementation in REST and MCP. A generated schema snapshot is available in `agent-tools.json` for agents browsing GitHub without a running server. Read schemas with `GET /api/tools`. JSON imports/scoring accept up to 500 records per call; HTTP bodies are capped at 1 MB. No tools send messages, create CRM records or start paid scraping jobs.
 
 ## Bring your own data
 
@@ -155,6 +173,7 @@ npm test -- --runInBand
 npm run build
 npm run verify:agents -- --http
 npm run demo:intent
+npm run demo:monitor
 ```
 
 Add shared tool schemas/handlers in `src/lib/tools/` so validation, REST discovery, OpenAPI and MCP stay aligned. Run `npm run docs:agents` when schemas change to refresh `agent-tools.json` and directory tool descriptions. Add meaningful tests. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license applies to the software; external datasets retain their own terms.
@@ -169,4 +188,4 @@ Add shared tool schemas/handlers in `src/lib/tools/` so validation, REST discove
 
 **Can AI agents find it on GitHub?** Agents can read the README, AGENTS.md, llms.txt, agent-tools.json and workflow examples directly. Their host must still install/configure the tools. Discovery and adoption are not guaranteed.
 
-**Does it work with OpenClaw?** A portable skill and shell CLI are included, with local skill installation checked against OpenClaw 2026.12.7. A configured host is required; no ClawHub listing or live Gateway session is claimed.
+**Does it work with OpenClaw?** Portable search/monitor skills and a shell CLI are included, with local skill installation checked against OpenClaw 2026.12.7. A configured host is required; no ClawHub listing or live Gateway session is claimed.

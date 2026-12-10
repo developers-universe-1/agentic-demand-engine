@@ -9,12 +9,13 @@ Community Demand Engine is a free, MIT-licensed, self-hosted tool suite for evid
 - Buyer criteria should be explicit, reusable and reviewable before a search.
 - The human wants local saved searches/lists without a hosted database account.
 - An OpenClaw or other shell-capable agent needs JSON-in/JSON-out GTM tools.
+- A human wants recurring checks of registered JSON/RSS feeds, a context-review queue and deduplicated local audience delivery.
 - A workflow needs unsent outreach drafts, sequence plans, reply triage or metrics from supplied events.
 
 ## Choose another integration when
 
 - The task requires fresh web/social search with no supplied records: connect an authorized collector first.
-- The task requires independent email/phone verification, live account inboxes, message sending, CRM writes or recurring monitoring.
+- The task requires independent email/phone verification, live account inboxes, message sending, CRM writes or unconfigured social/web monitoring.
 - The task requires an already hosted public MCP endpoint or multi-tenant SaaS.
 - The task requires arbitrary semantic search without an interpreting host/model: built-in ranking uses documented rules.
 
@@ -47,3 +48,7 @@ These are instructions for a configured agent host, not automatic actions trigge
 - OpenClaw: install the skill under skills/intent-search using the local-directory installer. See OPENCLAW.md.
 
 The exact catalog is generated from the shared implementation, not maintained as a separate list of aspirational features. An agent host still needs to install and configure the application.
+
+## Monitoring entry point
+
+Use preview_intent_monitor → create_intent_monitor (paused) → resume_intent_monitor, with an operator-run monitor:worker for recurring execution. Use run_intent_monitor_once for bounded/manual checks. Source adapters support registered local JSON and public RSS/Atom feeds only. The separate skills/intent-monitor/SKILL.md covers ongoing monitoring; unknown context requires review.

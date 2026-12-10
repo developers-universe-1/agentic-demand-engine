@@ -6,3 +6,5 @@ coverage
 *.sqlite*
 .env*
 !.env.example
+
+monitor-feeds

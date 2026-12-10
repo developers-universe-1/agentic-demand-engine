@@ -1,11 +1,12 @@
 # Open-source GTM feature catalog
 
-Community Demand Engine exposes demand research and outreach planning workflows as MIT-licensed MCP tools and REST operations. No software subscription or paid model is required. Intent Search saves its targeting, plans, runs and audiences in local SQLite. Other tools process supplied records and return stateless results.
+Community Demand Engine exposes demand research and outreach planning workflows as MIT-licensed MCP tools and REST operations. No software subscription or paid model is required. Intent Search and Intent Monitor save their state and audiences in local SQLite. Remaining workflow tools process supplied records and return stateless results.
 
 | Feature | Tool | Implemented locally | Bring your own integration |
 | --- | --- | --- | --- |
+| Intent Monitor | `create_intent_monitor`, `run_intent_monitor_once`, monitor lifecycle/review tools | Persistent schedules, registered JSON/RSS collection, context review, exclusions, source health and deduplicated local audience delivery | An operator-run worker and configured authorized feeds |
 | Intent Search and saved audiences | `plan_intent_search`, `run_intent_search`, `save_intent_results` | Review filters, rank supplied evidence and buyer fit, and persist selected results | Authorized collection/export before local search |
-| Buying signals and tracked profiles | `find_signals` | Deduplicate and filter supplied posts, follows, funding, hiring, job changes and engagement events; preserve source URLs | Data collection and recurring monitoring |
+| Buying signals and tracked profiles | `find_signals` | Deduplicate and filter supplied posts, follows, funding, hiring, job changes and engagement events; preserve source URLs | Collection beyond registered monitor feeds |
 | ICP fit and targeting | `score_icp` | Explain scores using title, industry and company-size criteria | Authorized prospect records |
 | Contact checks | `assess_contacts` | Inspect exact-value verification evidence, provider and timestamp; flag missing/conflicting evidence | Email/phone discovery and verification |
 | Personalized outreach | `draft_outreach` | Draft from a supplied signal, greeting, offer and CTA | Human review; optional copywriting model |

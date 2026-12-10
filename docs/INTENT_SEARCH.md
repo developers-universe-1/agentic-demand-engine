@@ -54,7 +54,7 @@ SQLite data lives in DEMAND_DATA_DIR or `.data/intent.sqlite` in the checkout. T
 
 Repeating a run with the exact same normalized records returns the saved run. Different records require a new plan. Targeting is snapshotted at planning time. Updating a saved targeting profile does not change an existing plan. Identical list selections do not duplicate people. A later save for the same person replaces that person's stored result/evidence with the selected run's version.
 
-Runs complete synchronously within a bounded batch. There is no background worker, recurring monitoring, mid-run cancellation, live crawl, paid execution, provider enrichment or automatic campaign sending in this release. Cost shown by a plan is zero because it only processes supplied records. Any future paid adapter must add enforceable budgets and human approval before being exposed.
+Runs complete synchronously within a bounded batch. Intent Search itself has no background execution or mid-run cancellation. For recurring JSON/RSS checks, use the separate Intent Monitor worker described in INTENT_MONITOR.md. Arbitrary live crawling, paid execution, provider enrichment and automatic campaign sending are not included. Cost shown by a plan is zero because it only processes supplied records. Any future paid adapter must add enforceable budgets and human approval before being exposed.
 
 To use an existing Apify dataset, call get_apify_dataset separately with your own account, then explicitly map its fields and timestamps to prospect records. Provider usage may charge; this release does not launch Actors or promise a provider spending cap.
 

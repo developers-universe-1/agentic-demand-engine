@@ -73,6 +73,46 @@
       "description": "Read a page of a saved local audience list with evidence and scores."
     },
     {
+      "name": "preview_intent_monitor",
+      "description": "Validate monitor rules, show source availability and wording suggestions. No writes or source collection; sources must be registered by the operator."
+    },
+    {
+      "name": "create_intent_monitor",
+      "description": "Save a paused, persistent monitor for supplied records or registered JSON/RSS feeds. No collection starts until resumed and a worker runs."
+    },
+    {
+      "name": "update_intent_monitor",
+      "description": "Replace monitor rules using expected_revision, pause it, invalidate in-flight work, and recheck exclusions. Does not start collection."
+    },
+    {
+      "name": "list_intent_monitors",
+      "description": "List persistent monitors and schedules with pagination."
+    },
+    {
+      "name": "pause_intent_monitor",
+      "description": "Pause collection/delivery and invalidate in-flight work. No messages are sent."
+    },
+    {
+      "name": "resume_intent_monitor",
+      "description": "Activate a monitor so an operator-run worker may poll configured free JSON/RSS sources. No paid adapters or sending are supported."
+    },
+    {
+      "name": "run_intent_monitor_once",
+      "description": "Run one active monitor with optional supplied records or its operator-registered file/RSS sources. Persists decisions, cursors and an audience-delivery outbox. May read public HTTPS feeds."
+    },
+    {
+      "name": "get_intent_monitor",
+      "description": "Read monitor configuration, schedules, source health, pending delivery count and recent run summaries."
+    },
+    {
+      "name": "list_intent_monitor_events",
+      "description": "Read matched, review, rejected or blocked evidence with reasons and audience-delivery status."
+    },
+    {
+      "name": "review_intent_monitor_event",
+      "description": "Approve or reject an ambiguous evidence event with an explicit reason. Exclusions and monitor revision still apply; approval only queues local audience delivery."
+    },
+    {
       "name": "get_capabilities",
       "description": "List implemented GTM workflow features, tool names and integration limits. No external calls."
     },

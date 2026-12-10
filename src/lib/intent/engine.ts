@@ -36,7 +36,7 @@ function required<T>(kind: string, id: string): T {
   if (!value) throw new Error(`${kind} not found: ${id}`)
   return value
 }
-function fit(record: Prospect, filters: Criteria) {
+export function scoreBuyerFit(record: Pick<Prospect, 'title' | 'industry' | 'companySize'>, filters: Criteria) {
   const groups = [['title', filters.titles], ['industry', filters.industries], ['companySize', filters.companySizes]] as const
   const active = groups.filter(([, values]) => values.length)
   const reasons = active.filter(([field, values]) => values.some(value => record[field]?.toLowerCase().includes(value.toLowerCase()))).map(([field]) => field)
@@ -85,7 +85,7 @@ export function executeIntent(name: IntentTool, input: unknown): unknown {
         for (const record of data.records) {
           if (seen.has(record.person_id)) throw new Error(`Duplicate person_id: ${record.person_id}. Merge signals before running.`)
           seen.add(record.person_id)
-          const match = fit(record, plan.criteria)
+          const match = scoreBuyerFit(record, plan.criteria)
           if (plan.min_fit_score > 0 && (match.score === null || match.score < plan.min_fit_score)) continue
           const evidenceSeen = new Set<string>()
           const evidence: IntentResult['evidence'] = []

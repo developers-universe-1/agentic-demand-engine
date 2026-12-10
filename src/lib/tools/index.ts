@@ -1,3 +1,5 @@
+import { monitorSchemas, type MonitorTool } from '../monitor/schemas'
+import { executeMonitor, monitorDescriptions, monitorMutations } from '../monitor/engine'
 import { intentSchemas, type IntentTool } from '../intent/schemas'
 import { executeIntent, intentDescriptions, intentMutations } from '../intent/engine'
 import { features, agentSelection } from '../features'
@@ -20,6 +22,7 @@ const criteria = z.object({
 export const schemas = {
   ...workflowSchemas,
   ...intentSchemas,
+  ...monitorSchemas,
   get_capabilities: z.object({}).strict(),
   get_lead_feed: z.object({}).strict(),
   get_watchlist: z.object({}).strict(),
@@ -31,6 +34,7 @@ export type ToolName = keyof typeof schemas
 const descriptions: Record<ToolName, string> = {
   ...workflowDescriptions,
   ...intentDescriptions,
+  ...monitorDescriptions,
   get_capabilities: 'List implemented GTM workflow features, tool names and integration limits. No external calls.',
   get_lead_feed: 'Read the synthetic demo lead feed. No live monitoring or verified contacts.',
   get_watchlist: 'Read the synthetic demo watchlist. Does not start monitoring.',
@@ -39,17 +43,18 @@ const descriptions: Record<ToolName, string> = {
   get_apify_dataset: 'Read one page of an existing Apify dataset with the operator token. Does not run Actors. May incur provider usage costs.',
 }
 export const toolDefinitions = Object.entries(schemas).map(([name, schema]) => ({
-  name, description: descriptions[name as ToolName], inputSchema: z.toJSONSchema(schema),
-  annotations: { readOnlyHint: !intentMutations.has(name), destructiveHint: false, idempotentHint: name !== 'plan_intent_search', openWorldHint: name === 'get_apify_dataset' },
+  name, description: descriptions[name as ToolName], inputSchema: z.toJSONSchema(schema, { io: 'input' }),
+  annotations: { readOnlyHint: !intentMutations.has(name) && !monitorMutations.has(name), destructiveHint: name === 'update_intent_monitor', idempotentHint: !['plan_intent_search', 'create_intent_monitor', 'update_intent_monitor', 'run_intent_monitor_once'].includes(name), openWorldHint: ['get_apify_dataset', 'run_intent_monitor_once'].includes(name) },
 }))
 
 export async function executeTool(name: string, input: unknown) {
   if (!Object.hasOwn(schemas, name)) throw new Error('Unknown tool')
+  if (Object.hasOwn(monitorSchemas, name)) return executeMonitor(name as MonitorTool, input)
   if (Object.hasOwn(intentSchemas, name)) return executeIntent(name as IntentTool, input)
   if (Object.hasOwn(workflowSchemas, name)) return executeWorkflow(name as WorkflowName, input)
   const args = schemas[name as ToolName].parse(input)
   switch (name) {
-    case 'get_capabilities': return { license: 'MIT', features, selection: agentSelection, software_fee: 0, persistence: 'Intent Search stores targeting, plans, runs and lists in local SQLite; other tools are stateless', provider_costs: 'optional; billed by provider' }
+    case 'get_capabilities': return { license: 'MIT', features, selection: agentSelection, software_fee: 0, persistence: 'Intent Search and Intent Monitor use local SQLite; other tools are stateless', provider_costs: 'optional; billed by provider' }
     case 'get_lead_feed': return { mode: 'demo', synthetic: true, leads: mockLeads }
     case 'get_watchlist': return { mode: 'demo', synthetic: true, watchlist: mockWatchlist }
     case 'import_records': {

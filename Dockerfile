@@ -12,6 +12,18 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
+# Optional separate worker image: docker build --target monitor-worker .
+FROM base AS monitor-worker
+WORKDIR /app
+ENV NODE_ENV=production
+ENV DEMAND_DATA_DIR=/app/data
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json package-lock.json tsconfig.json ./
+COPY src ./src
+COPY scripts ./scripts
+VOLUME /app/data
+CMD ["npm", "run", "monitor:worker", "--silent"]
+
 FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production

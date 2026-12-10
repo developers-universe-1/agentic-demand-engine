@@ -1,6 +1,6 @@
 {
   "name": "Community Demand Engine",
-  "description": "Free MIT Intent Search and GTM tools with local saved audiences, evidence, MCP, REST, JSON CLI and a portable OpenClaw skill.",
+  "description": "Free MIT Intent Search, recurring JSON/RSS Intent Monitor and GTM tools with persistent audiences, MCP, REST, JSON CLI and portable OpenClaw skills.",
   "repository": "https://github.com/developers-universe-1/agentic-demand-engine",
   "license": "MIT",
   "openapi_url": "/api/openapi.json",
@@ -9,12 +9,14 @@
   "authentication": "Bearer operator token for HTTP tool calls; local stdio MCP uses process environment",
   "cost": "No software fee. Optional data providers and hosting may charge.",
   "limitations": [
-    "Intent Search only searches supplied records",
-    "SQLite persistence requires a writable persistent local volume",
+    "Recurring JSON/RSS collection requires an operator-run worker and registered sources",
+    "Context classification uses rules/review, not a semantic model",
+    "SQLite needs a persistent local filesystem",
     "Other dashboard pages are synthetic",
-    "No live collection, contact verification, sending, inbox sync or CRM writes"
+    "No paid collection, contact verification, sending, inbox sync or CRM writes"
   ],
   "tool_schema_snapshot": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/agent-tools.json",
   "skill_url": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/skills/intent-search/SKILL.md",
-  "selection_guide": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/docs/AGENT_SELECTION.md"
+  "selection_guide": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/docs/AGENT_SELECTION.md",
+  "monitor_skill_url": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/skills/intent-monitor/SKILL.md"
 }

@@ -1,0 +1,12 @@
+{
+  "name": "Founder requests",
+  "request": "Find software founders asking for help replacing outbound tools",
+  "criteria": { "titles": ["Founder"], "industries": ["SaaS"] },
+  "keywords": ["outbound"],
+  "source_ids": ["local-feed"],
+  "audience_id": "founder-monitor-audience",
+  "min_fit_score": 100,
+  "interval_minutes": 60,
+  "deep_interval_hours": 12,
+  "exclude_company_domains": []
+}

@@ -1,0 +1,3 @@
+[
+  { "id": "local-feed", "type": "file", "label": "Authorized local prospect feed", "category": "posts", "path": "./feed.json" }
+]

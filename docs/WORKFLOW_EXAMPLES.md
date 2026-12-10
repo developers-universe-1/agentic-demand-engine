@@ -51,3 +51,5 @@ This is flagged as potential interest for review. No notification or meeting is 
 ```
 
 The example returns one sent recipient and response_rate=1. It is an arithmetic example, not a performance forecast.
+
+For persistent recurring JSON/RSS monitoring, see INTENT_MONITOR.md and examples/monitor-config.json in the repository. Those operations are stateful; the workflow examples above remain stateless.

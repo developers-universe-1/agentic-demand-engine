@@ -15,6 +15,8 @@ For Grok or any function-calling model, the host must implement HTTP calls or MC
 
 ## Complete GTM tool suite
 
-Read FEATURES.md and WORKFLOW_EXAMPLES.md in this directory. The root agent-tools.json contains exact schemas for all nineteen tools without starting a server. Use get_capabilities to inspect runtime feature boundaries. Drafts and sequence plans are not sent; inbox processing consumes supplied messages; analytics consumes supplied events.
+Read FEATURES.md and WORKFLOW_EXAMPLES.md in this directory. The root agent-tools.json contains exact schemas for all twenty-nine tools without starting a server. Use get_capabilities to inspect runtime feature boundaries. Drafts and sequence plans are not sent; inbox processing consumes supplied messages; analytics consumes supplied events.
 
 Intent Search now saves targeting, interpreted plans, completed runs and lists locally. Read INTENT_SEARCH.md for a full plan→run→audience workflow. CLI access and an OpenClaw skill are included. Other workflow tools remain stateless.
+
+Recurring monitoring is now supported for operator-registered JSON/RSS sources. See INTENT_MONITOR.md. Worker execution is separate from Next.js or MCP; source health, exclusions and review queues are exposed as tools. There is no automatic social crawl or paid collection.

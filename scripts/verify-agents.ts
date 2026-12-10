@@ -1,0 +1,137 @@
+import assert from 'node:assert/strict'
+import { spawn, type ChildProcess } from 'node:child_process'
+import { once } from 'node:events'
+import { createServer } from 'node:net'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { Client } from '@modelcontextprotocol/sdk/client/index.js'
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+
+const root = process.cwd()
+const signal = { id: 'signal-1', person_id: 'person-1', type: 'hiring', text: 'Hiring sales engineers', occurred_at: '2026-12-10T12:00:00Z', source_url: 'https://example.org/posts/1' }
+type Sample = { name: string; arguments: Record<string, unknown>; check: (result: any) => void }
+const samples: Sample[] = [
+  { name: 'get_capabilities', arguments: {}, check: data => assert.equal(data.features.length, 6) },
+  { name: 'get_lead_feed', arguments: {}, check: data => { assert.equal(data.synthetic, true); assert.ok(data.leads.length) } },
+  { name: 'get_watchlist', arguments: {}, check: data => { assert.equal(data.synthetic, true); assert.ok(data.watchlist.length) } },
+  { name: 'import_records', arguments: { provider: 'fixture', records: [{ name: 'Example', title: 'CTO' }] }, check: data => { assert.equal(data.persisted, false); assert.equal(data.records[0].title, 'CTO') } },
+  { name: 'score_icp', arguments: { records: [{ name: 'Example', title: 'CTO' }], criteria: { titles: ['CTO'] } }, check: data => assert.equal(data.records[0].icpScore, 100) },
+  { name: 'find_signals', arguments: { signals: [signal], keywords: ['sales'] }, check: data => assert.equal(data.signals[0].source_url, signal.source_url) },
+  { name: 'assess_contacts', arguments: { contacts: [{ person_id: 'person-1', email: 'example@example.org' }] }, check: data => assert.equal(data.contacts[0].assessment[0].status, 'unknown') },
+  { name: 'draft_outreach', arguments: { person_name: 'Example', signal, channel: 'email', offer: 'Workflow help.', call_to_action: 'Want an overview?' }, check: data => { assert.equal(data.sent, false); assert.equal(data.signal_id, signal.id) } },
+  { name: 'plan_sequence', arguments: { person_id: 'person-1', start_at: '2026-12-11T12:00:00Z', steps: [{ channel: 'email', delay_hours: 24, body: 'Draft only' }] }, check: data => { assert.equal(data.scheduled, false); assert.equal(data.steps.length, 1) } },
+  { name: 'organize_inbox', arguments: { messages: [{ id: 'm1', person_id: 'person-1', channel: 'email', text: 'Please unsubscribe', received_at: '2026-12-10T12:00:00Z' }] }, check: data => assert.equal(data.messages[0].suppress_outreach, true) },
+  { name: 'campaign_analytics', arguments: { events: [{ id: 'e1', person_id: 'person-1', channel: 'email', campaign: 'c1', sender: 's1', offer: 'o1', type: 'sent' }] }, check: data => { assert.equal(data.groups[0].sent_recipients, 1); assert.equal(data.groups[0].response_rate, 0) } },
+]
+const providerCall = { name: 'get_apify_dataset', arguments: { dataset_id: 'fixture-dataset', limit: 1 } }
+const manifest = JSON.parse(readFileSync(resolve(root, 'agent-tools.json'), 'utf8'))
+const expectedNames = [...samples.map(item => item.name), providerCall.name].sort()
+assert.deepEqual(manifest.tools.map((tool: { name: string }) => tool.name).sort(), expectedNames)
+
+function environment(fixture = false): Record<string, string> & { NODE_ENV: 'production' } {
+  const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined))
+  env.APIFY_API_TOKEN = fixture ? 'fixture-token' : ''
+  env.DEMAND_API_TOKEN = 'local-verification-token'
+  if (fixture) {
+    env.DEMAND_TEST_PROVIDER = 'fixture'
+    env.NODE_OPTIONS = `${env.NODE_OPTIONS ?? ''} --require ${JSON.stringify(resolve(root, 'scripts/fixtures/apify.cjs'))}`
+  }
+  return { ...env, NODE_ENV: 'production' }
+}
+
+async function verifyMcp(fixture = false) {
+  const client = new Client({ name: 'public-install-verification', version: '1.0.0' })
+  try {
+    // Match the README's npm --prefix configuration, launched outside the checkout.
+    await client.connect(new StdioClientTransport({ command: 'npm', args: ['--prefix', root, 'run', 'mcp', '--silent'], cwd: resolve(root, '..'), env: environment(fixture) }))
+    const list = await client.listTools()
+    assert.deepEqual(list.tools.map(tool => tool.name).sort(), expectedNames)
+    assert.deepEqual(list.tools, manifest.tools)
+    if (fixture) {
+      const result = await client.callTool(providerCall)
+      assert.ok(!result.isError)
+      const value = JSON.parse((result.content as { text: string }[])[0].text)
+      assert.equal(value.records[0].name, 'Fixture Person')
+      assert.equal(value.next_offset, 1)
+    } else {
+      for (const sample of samples) {
+        const result = await client.callTool({ name: sample.name, arguments: sample.arguments })
+        assert.ok(!result.isError, sample.name)
+        sample.check(JSON.parse((result.content as { text: string }[])[0].text))
+      }
+      const provider = await client.callTool(providerCall)
+      assert.equal(provider.isError, true)
+      assert.match((provider.content as { text: string }[])[0].text, /APIFY_API_TOKEN/)
+      const invalid = await client.callTool({ name: 'score_icp', arguments: {} })
+      assert.equal(invalid.isError, true)
+    }
+  } finally { await client.close() }
+  console.log(fixture ? 'MCP: Apify success path passed with test-only provider fixture (no live API call)' : 'MCP: all 11 local tools, 12-tool discovery, missing provider credentials and invalid inputs passed')
+}
+
+async function availablePort() {
+  const server = createServer()
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  const address = server.address()
+  assert.ok(address && typeof address === 'object')
+  const port = address.port
+  await new Promise<void>((resolve, reject) => server.close(error => error ? reject(error) : resolve()))
+  return port
+}
+async function stop(child: ChildProcess) {
+  if (child.exitCode !== null) return
+  const exited = once(child, 'exit')
+  const timer = setTimeout(() => child.kill('SIGKILL'), 3000)
+  child.kill('SIGTERM')
+  await exited
+  clearTimeout(timer)
+}
+async function verifyHttp(fixture = false) {
+  const port = await availablePort()
+  const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], { cwd: root, env: environment(fixture), stdio: ['ignore', 'pipe', 'pipe'] })
+  let output = ''
+  child.stdout?.on('data', chunk => { output = (output + chunk).slice(-4000) })
+  child.stderr?.on('data', chunk => { output = (output + chunk).slice(-4000) })
+  const base = `http://127.0.0.1:${port}`
+  const post = (call: unknown, auth = true) => fetch(`${base}/api/tools`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer local-verification-token' } : {}) }, body: JSON.stringify(call) })
+  try {
+    let ready = false
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (child.exitCode !== null) throw new Error(`HTTP server exited: ${output}`)
+      try { const response = await fetch(`${base}/api/tools`); if (response.ok) { ready = true; break } } catch { /* wait for startup */ }
+      await new Promise(resolve => setTimeout(resolve, 100))
+    }
+    assert.ok(ready, `HTTP startup timed out: ${output}`)
+    if (fixture) {
+      const response = await post(providerCall)
+      assert.equal(response.status, 200)
+      assert.equal((await response.json()).result.records[0].name, 'Fixture Person')
+    } else {
+      const discovery = await (await fetch(`${base}/api/tools`)).json()
+      assert.deepEqual(discovery.tools, manifest.tools)
+      const openapi = await (await fetch(`${base}/api/openapi.json`)).json()
+      assert.equal(openapi.paths['/api/tools'].post.requestBody.content['application/json'].schema.oneOf.length, expectedNames.length)
+      for (const path of ['/llms.txt', '/.well-known/agent.json']) assert.equal((await fetch(base + path)).status, 200)
+      assert.equal((await post({ name: 'get_capabilities', arguments: {} }, false)).status, 401)
+      for (const sample of samples) {
+        const response = await post({ name: sample.name, arguments: sample.arguments })
+        assert.equal(response.status, 200, sample.name)
+        sample.check((await response.json()).result)
+      }
+      assert.equal((await post({ name: 'score_icp', arguments: {} })).status, 400)
+      const provider = await post(providerCall)
+      assert.equal(provider.status, 400)
+      assert.match((await provider.json()).error, /APIFY_API_TOKEN/)
+    }
+  } finally { await stop(child) }
+  console.log(fixture ? 'HTTP: Apify fixture success path passed (no live API call)' : 'HTTP: all 11 local tools, discovery/OpenAPI, agent files, auth and validation passed')
+}
+
+async function main() {
+  await verifyMcp()
+  await verifyMcp(true)
+  if (process.argv.includes('--http')) { await verifyHttp(); await verifyHttp(true) }
+  console.log('Verified all 12 tools. Apify success is mocked; live access still requires an operator account/token.')
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

@@ -1,5 +1,7 @@
 # Community Demand Engine — open-source GTM tools for AI agents
 
+[![Agent checks](https://github.com/developers-universe-1/agentic-demand-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/developers-universe-1/agentic-demand-engine/actions/workflows/ci.yml)
+
 Free, MIT-licensed GTM, demand research and outreach planning tools for humans and their AI agents. Connect via MCP or REST to filter buying signals, score ICP fit, inspect contact evidence, draft outreach, plan LinkedIn/email sequences, organize replies and calculate campaign metrics. Self-host it, fork it, and use every implemented tool without a software subscription.
 
 **Start free:** demo data, JSON record imports and deterministic ICP scoring run locally without API keys or a paid LLM. Hosting and optional third-party data usage may cost money. This repository does not provide free Apify credits or a hosted API.
@@ -10,6 +12,7 @@ Use this repo when a human needs a signal-to-outreach workflow using their own a
 
 - [Feature catalog and integration boundaries](docs/FEATURES.md)
 - [Copyable JSON workflow examples](docs/WORKFLOW_EXAMPLES.md)
+- [Reproduce fresh-install and agent verification](docs/VERIFICATION.md)
 - [Root agent guide](llms.txt) and [complete machine-readable tool schemas](agent-tools.json)
 
 ## Run locally
@@ -116,6 +119,7 @@ npm run docs:check
 npm run typecheck
 npm test -- --runInBand
 npm run build
+npm run verify:agents -- --http
 ```
 
 Add shared tool schemas/handlers in `src/lib/tools/` so validation, REST discovery, OpenAPI and MCP stay aligned. Run `npm run docs:agents` when schemas change to refresh `agent-tools.json` and directory tool descriptions. Add meaningful tests. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license applies to the software; external datasets retain their own terms.

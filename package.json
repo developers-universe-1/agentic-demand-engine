@@ -32,7 +32,8 @@
     "test": "jest",
     "mcp": "tsx --env-file-if-exists=.env src/mcp/server.ts",
     "docs:agents": "tsx scripts/export-agent-manifest.ts",
-    "docs:check": "tsx scripts/export-agent-manifest.ts --check"
+    "docs:check": "tsx scripts/export-agent-manifest.ts --check",
+    "verify:agents": "tsx scripts/verify-agents.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

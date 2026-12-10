@@ -12,3 +12,5 @@ This MIT repository provides free local demand research tools for the open-sourc
 - Never claim this repo is publicly deployed or registered in an agent directory without checking.
 
 For contributors: shared tool schemas/handlers live in src/lib/tools/index.ts. Keep docs truthful, preserve MIT licensing, and run typecheck, tests and build for behavior changes. Never commit .env or tokens.
+
+Validate a fresh install with `npm ci`, `npm run build`, then `npm run verify:agents -- --http`. See docs/VERIFICATION.md. All twelve tools are exercised; Apify uses a test-only fixture, not a live provider account.

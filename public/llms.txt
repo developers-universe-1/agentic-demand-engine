@@ -15,6 +15,9 @@ get_capabilities → import_records or get_apify_dataset → find_signals → sc
 get_lead_feed and get_watchlist return synthetic samples only.
 Use find_signals for supplied posts/follows/funding/hiring/job changes/engagements. assess_contacts reads provider evidence; it does not verify deliverability. draft_outreach uses a local template. plan_sequence returns review-required steps and honors supplied suppression/reply states. organize_inbox applies reviewable keyword rules to supplied replies. campaign_analytics uses unique sent recipients per campaign/sender/offer/channel.
 
+## Reproduce verification
+After npm ci and npm run build, run npm run verify:agents -- --http. This exercises MCP and REST for every tool, with a test-only Apify fixture. A real provider token/dataset is required to verify live Apify access. See docs/VERIFICATION.md in the repository.
+
 ## Connect
 Node.js 22+, npm ci in a local checkout. Local MCP: npm run mcp --silent. The host must use the installed checkout as working directory.
 Optional HTTP server: npm run dev. GET /api/tools and /api/openapi.json expose schemas. POST /api/tools requires the operator's DEMAND_API_TOKEN bearer credential. Do not expose tokens to prompts or browser code.

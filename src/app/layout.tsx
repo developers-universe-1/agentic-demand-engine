@@ -3,17 +3,17 @@ import './globals.css'
 import { Toaster } from 'sonner'
 
 export const metadata: Metadata = {
-  title: 'LeadFinder — AI-Powered Lead Intelligence',
-  description: 'Open-source AI agent that monitors LinkedIn engagement, scores leads against your ICP, and enriches contacts with email and phone.',
+  title: 'Community Demand Engine',
+  description: 'Free MIT demand research tools: local ICP scoring, JSON imports, optional Apify dataset reads, MCP and REST APIs.',
   openGraph: {
-    title: 'LeadFinder — AI-Powered Lead Intelligence',
-    description: 'Open-source AI agent that monitors LinkedIn engagement, scores leads against your ICP, and enriches contacts with email and phone.',
+    title: 'Community Demand Engine',
+    description: 'Free MIT demand research tools: local ICP scoring, JSON imports, optional Apify dataset reads, MCP and REST APIs.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'LeadFinder — AI-Powered Lead Intelligence',
-    description: 'Open-source AI agent that monitors LinkedIn engagement, scores leads against your ICP, and enriches contacts with email and phone.',
+    title: 'Community Demand Engine',
+    description: 'Free MIT demand research tools: local ICP scoring, JSON imports, optional Apify dataset reads, MCP and REST APIs.',
   },
 }
 

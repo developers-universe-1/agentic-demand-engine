@@ -1,0 +1,891 @@
+{
+  "name": "Community Demand Engine",
+  "repository": "https://github.com/developers-universe-1/agentic-demand-engine",
+  "license": "MIT",
+  "software_fee": 0,
+  "features": [
+    {
+      "slug": "buying-signals",
+      "title": "Buying signals and tracked profiles",
+      "tool": "find_signals",
+      "description": "Filter supplied posts, follows, funding, hiring, job changes and engagement events by keyword, tracked profile and time. Keep source links with each result.",
+      "limitation": "Live collection and recurring monitoring require your own data provider and scheduler."
+    },
+    {
+      "slug": "contact-evidence",
+      "title": "Contact verification evidence",
+      "tool": "assess_contacts",
+      "description": "Inspect supplied email and phone verification evidence with provider names and timestamps. Identify missing or conflicting results.",
+      "limitation": "This tool does not verify deliverability or discover private contact details. A verification provider must supply the evidence."
+    },
+    {
+      "slug": "personalized-outreach",
+      "title": "Signal-based outreach drafts",
+      "tool": "draft_outreach",
+      "description": "Create a reviewable message using a supplied signal, greeting, offer and call to action without a paid language model.",
+      "limitation": "Drafting uses a local template, not learned voice imitation. No message is sent."
+    },
+    {
+      "slug": "multichannel-sequences",
+      "title": "LinkedIn and email sequence planning",
+      "tool": "plan_sequence",
+      "description": "Plan steps across LinkedIn and email with explicit delays and stop conditions for replies and suppression.",
+      "limitation": "Plans are returned for review. Account connections, sending, delivery scheduling and platform limits belong to your own adapters."
+    },
+    {
+      "slug": "reply-inbox",
+      "title": "Unified reply processing",
+      "tool": "organize_inbox",
+      "description": "Combine supplied replies from both channels, flag possible interest and opt-outs, and keep supplied follow-up dates.",
+      "limitation": "Keyword classification requires review. No inbox sync, calendar booking or Slack notification is performed."
+    },
+    {
+      "slug": "campaign-analytics",
+      "title": "Campaign response analytics",
+      "tool": "campaign_analytics",
+      "description": "Calculate recipient-based reply, positive reply, bounce and meeting rates grouped by campaign, sender, offer and channel.",
+      "limitation": "Metrics use supplied events only. They do not measure external campaigns automatically or predict results."
+    }
+  ],
+  "tools": [
+    {
+      "name": "find_signals",
+      "description": "Filter and deduplicate supplied buying/engagement signals by tracked profile, keyword and time. Returns source evidence; does not crawl or monitor.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "signals": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "person_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "post",
+                    "follow",
+                    "funding",
+                    "hiring",
+                    "job_change",
+                    "like",
+                    "comment",
+                    "repost"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "occurred_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "source_url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "profile_url": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "required": [
+                "id",
+                "person_id",
+                "type",
+                "text",
+                "occurred_at",
+                "source_url"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "keywords": {
+            "default": [],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "tracked_profiles": {
+            "default": [],
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "signals",
+          "keywords",
+          "tracked_profiles"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "assess_contacts",
+      "description": "Inspect supplied email/phone verification evidence. No external verification. Missing or conflicting evidence is not verified.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "contacts": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "person_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "email": {
+                  "type": "string",
+                  "format": "email",
+                  "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                },
+                "phone": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 50
+                },
+                "evidence": {
+                  "default": [],
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "enum": [
+                          "email",
+                          "phone"
+                        ]
+                      },
+                      "value": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 2000
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "verified",
+                          "invalid",
+                          "unknown"
+                        ]
+                      },
+                      "provider": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "checked_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "value",
+                      "status",
+                      "provider",
+                      "checked_at"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "person_id",
+                "evidence"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "contacts"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "draft_outreach",
+      "description": "Create a local message draft using a supplied signal, greeting, offer and CTA. Requires review; never sends.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "person_name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "signal": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "person_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "post",
+                  "follow",
+                  "funding",
+                  "hiring",
+                  "job_change",
+                  "like",
+                  "comment",
+                  "repost"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              "occurred_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "source_url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "profile_url": {
+                "type": "string",
+                "format": "uri"
+              }
+            },
+            "required": [
+              "id",
+              "person_id",
+              "type",
+              "text",
+              "occurred_at",
+              "source_url"
+            ],
+            "additionalProperties": false
+          },
+          "opening": {
+            "default": "Hi",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "offer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "call_to_action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "linkedin",
+              "email"
+            ]
+          }
+        },
+        "required": [
+          "person_name",
+          "signal",
+          "opening",
+          "offer",
+          "call_to_action",
+          "channel"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "plan_sequence",
+      "description": "Plan paced LinkedIn/email steps locally with suppression/reply stops. Returns a review-required plan; never sends or schedules delivery.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "person_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "start_at": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "steps": {
+            "minItems": 1,
+            "maxItems": 10,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "linkedin",
+                    "email"
+                  ]
+                },
+                "delay_hours": {
+                  "type": "integer",
+                  "minimum": 24,
+                  "maximum": 720
+                },
+                "body": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "channel",
+                "delay_hours",
+                "body"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "suppressed": {
+            "default": false,
+            "type": "boolean"
+          },
+          "has_replied": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "person_id",
+          "start_at",
+          "steps",
+          "suppressed",
+          "has_replied"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "organize_inbox",
+      "description": "Merge supplied LinkedIn/email replies, flag keyword matches and opt-outs, and preserve follow-up dates. No inbox sync or notifications.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "messages": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "person_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "linkedin",
+                    "email"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                },
+                "received_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "campaign": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "follow_up_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "id",
+                "person_id",
+                "channel",
+                "text",
+                "received_at"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "positive_keywords": {
+            "default": [
+              "interested",
+              "book a call",
+              "schedule a call"
+            ],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          },
+          "stop_keywords": {
+            "default": [
+              "unsubscribe",
+              "not interested",
+              "remove me",
+              "stop contacting"
+            ],
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          }
+        },
+        "required": [
+          "messages",
+          "positive_keywords",
+          "stop_keywords"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "campaign_analytics",
+      "description": "Compute recipient-based response, positive-reply, bounce and meeting rates from supplied campaign/sender/offer/channel events. No external tracking.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "events": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "person_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "campaign": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "sender": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "offer": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "channel": {
+                  "type": "string",
+                  "enum": [
+                    "linkedin",
+                    "email"
+                  ]
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "sent",
+                    "replied",
+                    "positive_reply",
+                    "bounced",
+                    "meeting_booked"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "person_id",
+                "campaign",
+                "sender",
+                "offer",
+                "channel",
+                "type"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "events"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_capabilities",
+      "description": "List implemented GTM workflow features, tool names and integration limits. No external calls.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_lead_feed",
+      "description": "Read the synthetic demo lead feed. No live monitoring or verified contacts.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_watchlist",
+      "description": "Read the synthetic demo watchlist. Does not start monitoring.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "score_icp",
+      "description": "Score supplied records locally against explicit title, industry and company-size criteria. No LLM or paid API.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "records": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "company": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "industry": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "companySize": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "email": {
+                  "type": "string",
+                  "maxLength": 320
+                },
+                "linkedinUrl": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "criteria": {
+            "type": "object",
+            "properties": {
+              "titles": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "industries": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "companySizes": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            },
+            "required": [
+              "titles",
+              "industries",
+              "companySizes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "records",
+          "criteria"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "import_records",
+      "description": "Validate and return normalized JSON records from any provider. Stateless; does not persist or enrich data.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "records": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "company": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "industry": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "companySize": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "email": {
+                  "type": "string",
+                  "maxLength": 320
+                },
+                "linkedinUrl": {
+                  "type": "string",
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "provider",
+          "records"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_apify_dataset",
+      "description": "Read one page of an existing Apify dataset with the operator token. Does not run Actors. May incur provider usage costs.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "dataset_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,100}$"
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 100,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "required": [
+          "dataset_id",
+          "offset",
+          "limit"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true
+      }
+    }
+  ],
+  "execution": {
+    "mcp": "npm run mcp --silent (installed checkout)",
+    "rest": "POST /api/tools on your own deployment; bearer token required"
+  },
+  "limits": [
+    "Stateless: caller manages persistence",
+    "Dashboard is synthetic",
+    "No live collection, verification, sending, inbox sync or CRM writes",
+    "Optional providers may charge"
+  ]
+}

@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "developers-universe-1/mcp-demand-engine",
-  "version": "1.0.0",
-  "description": "MCP-native demand generation: LinkedIn signals, ICP scoring, and CRM routing.",
+  "version": "1.1.0",
+  "description": "Free MIT local ICP scoring, JSON imports and optional Apify dataset reads.",
   "homepage": "https://github.com/developers-universe-1/agentic-demand-engine",
   "repository": {
     "type": "git",
@@ -12,33 +12,61 @@
   "license": "MIT",
   "transport": {
     "type": "stdio",
-    "command": "npx",
+    "command": "npm",
     "args": [
-      "-y",
-      "ts-node",
-      "src/mcp/server.ts"
+      "run",
+      "mcp",
+      "--silent"
     ]
   },
   "tools": [
     {
-      "name": "detect_signals",
-      "description": "Monitor LinkedIn engagement signals: likes, comments, reposts, profile views, mentions."
+      "name": "find_signals",
+      "description": "Filter and deduplicate supplied buying/engagement signals by tracked profile, keyword and time. Returns source evidence; does not crawl or monitor."
     },
     {
-      "name": "score_icp",
-      "description": "Score every engager 0-100 against your ICP with configurable title/industry/company-size filters."
+      "name": "assess_contacts",
+      "description": "Inspect supplied email/phone verification evidence. No external verification. Missing or conflicting evidence is not verified."
     },
     {
-      "name": "enrich_contact",
-      "description": "Get verified email and direct dial via Apollo and Clearbit."
+      "name": "draft_outreach",
+      "description": "Create a local message draft using a supplied signal, greeting, offer and CTA. Requires review; never sends."
     },
     {
-      "name": "route_to_crm",
-      "description": "Ship qualified leads straight to Salesforce or HubSpot with campaign tags."
+      "name": "plan_sequence",
+      "description": "Plan paced LinkedIn/email steps locally with suppression/reply stops. Returns a review-required plan; never sends or schedules delivery."
+    },
+    {
+      "name": "organize_inbox",
+      "description": "Merge supplied LinkedIn/email replies, flag keyword matches and opt-outs, and preserve follow-up dates. No inbox sync or notifications."
+    },
+    {
+      "name": "campaign_analytics",
+      "description": "Compute recipient-based response, positive-reply, bounce and meeting rates from supplied campaign/sender/offer/channel events. No external tracking."
+    },
+    {
+      "name": "get_capabilities",
+      "description": "List implemented GTM workflow features, tool names and integration limits. No external calls."
+    },
+    {
+      "name": "get_lead_feed",
+      "description": "Read the synthetic demo lead feed. No live monitoring or verified contacts."
     },
     {
       "name": "get_watchlist",
-      "description": "Get monitored profiles with follower counts and qualified-lead attribution."
+      "description": "Read the synthetic demo watchlist. Does not start monitoring."
+    },
+    {
+      "name": "score_icp",
+      "description": "Score supplied records locally against explicit title, industry and company-size criteria. No LLM or paid API."
+    },
+    {
+      "name": "import_records",
+      "description": "Validate and return normalized JSON records from any provider. Stateless; does not persist or enrich data."
+    },
+    {
+      "name": "get_apify_dataset",
+      "description": "Read one page of an existing Apify dataset with the operator token. Does not run Actors. May incur provider usage costs."
     }
   ]
 }

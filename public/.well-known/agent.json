@@ -1,0 +1,17 @@
+{
+  "name": "Community Demand Engine",
+  "description": "Free MIT GTM workflows: signal filtering, ICP scoring, contact evidence, outreach drafts, sequence planning, reply triage and campaign analytics.",
+  "repository": "https://github.com/developers-universe-1/agentic-demand-engine",
+  "license": "MIT",
+  "openapi_url": "/api/openapi.json",
+  "tools_url": "/api/tools",
+  "instructions_url": "/llms.txt",
+  "authentication": "Bearer operator token for HTTP tool calls; local stdio MCP uses process environment",
+  "cost": "No software fee. Optional data providers and hosting may charge.",
+  "limitations": [
+    "Demo dashboard is synthetic",
+    "Imports are stateless",
+    "No live CRM, outreach, or monitoring"
+  ],
+  "tool_schema_snapshot": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/agent-tools.json"
+}

@@ -1,3 +1,4 @@
+import { claimJobLease, JOB_LEASE_MS } from '../scheduler/leases'
 import { randomUUID } from 'node:crypto'
 import { monitorSchemas, monitorSpec, type MonitorSpec, type MonitorTool, type MonitorRecord } from './schemas'
 import { collectSource, sourceRegistry, type MonitorSource } from './sources'
@@ -33,11 +34,10 @@ export async function preview(config: MonitorSpec) {
   return { config, sources, suggestions, classifier: 'explainable context rules with a review queue; no semantic model', software_fee: 0, paid_requests: false, source_cost: 'No paid data adapter is supported. Operator-hosted files and public feeds may still have infrastructure or source access costs.' }
 }
 function summary(row: MonitorRow) { return { monitor_id: row.id, revision: row.revision, status: row.status, config: configOf(row), next_due: new Date(row.next_due).toISOString(), next_deep_due: new Date(row.next_deep_due).toISOString(), lease_until: row.lease_until ? new Date(row.lease_until).toISOString() : null, last_run_at: row.last_run_at ? new Date(row.last_run_at).toISOString() : null, last_error: row.last_error } }
-export const LEASE_MS = 120000
+export const LEASE_MS = JOB_LEASE_MS
 export function acquireMonitorLease(id: string, now = Date.now(), onlyIfDue = false) {
-  const token = randomUUID()
-  const result = monitorDb().prepare("UPDATE monitors SET lease_token=?,lease_until=? WHERE id=? AND status='active' AND lease_until<=? AND (?=0 OR next_due<=? OR next_deep_due<=?)").run(token, now + LEASE_MS, id, now, onlyIfDue ? 1 : 0, now, now)
-  return result.changes ? token : undefined
+  monitorDb()
+  return claimJobLease('monitors', id, now, onlyIfDue)
 }
 interface SourceState { cursor: number; failures: number; next_retry: number }
 interface Batch { source_id: string; records: MonitorRecord[]; since: number; skipped: number; previous: SourceState; error?: string }

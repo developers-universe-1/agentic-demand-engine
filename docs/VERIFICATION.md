@@ -16,6 +16,7 @@ npm run build
 npm run verify:agents -- --http
 npm run demo:intent
 npm run demo:monitor
+npm run demo:profiles
 ```
 
 Node.js 22+ is required. A clean clone does not need API keys or an .env file for this verification. `npm ci` checks that the public lockfile is reproducible. CI runs the same install and agent checks on pushes and pull requests.
@@ -23,11 +24,11 @@ Node.js 22+ is required. A clean clone does not need API keys or an .env file fo
 ## What the agent check proves
 
 - Starts a real MCP SDK client using the README's `npm --prefix /absolute/checkout run mcp --silent` command from outside the checkout.
-- Completes initialization, lists twenty-nine tools and checks discovery against the committed agent-tools.json snapshot.
+- Completes initialization, lists forty tools and checks discovery against the committed agent-tools.json snapshot.
 - Invokes every local tool and asserts useful output: demo provenance, imported records, scoring, filtered signal evidence, unknown contact status, an unsent draft, an unscheduled sequence, opt-out suppression and campaign metrics.
 - Checks invalid input and the missing Apify credential path.
 - Reads a fixture dataset through the Apify tool in a separate test process with an explicit test-only fetch preload. No live API request, paid Actor or real provider credential is used.
-- With `--http`, starts the production standalone build (including the native SQLite dependency), checks all twenty-nine OpenAPI schemas and discovery files, rejects unauthenticated requests, and exercises the same tool calls over authenticated HTTP.
+- With `--http`, starts the production standalone build (including the native SQLite dependency), checks all forty OpenAPI schemas and discovery files, rejects unauthenticated requests, and exercises the same tool calls over authenticated HTTP.
 
 Run `npm run verify:agents` for MCP-only checks; add `-- --http` after building for both interfaces.
 
@@ -50,3 +51,7 @@ The integration test also writes/retrieves targeting, creates a plan, runs a sea
 Monitor checks cover preview/create/update/list, pause/resume, a run with direct and ambiguous evidence, review, health and audience delivery through MCP and HTTP. CLI verification also runs the temporary synthetic monitor demo and worker --once. Unit tests exercise stale/competing leases, pause during collection, database reconnection, duplicate suppression, deep/overlap windows, source failure/retry state, full audiences, context rules, exclusions and RSS/Atom parsing. A live public RSS fetch/parse was manually checked without saving records; CI does not depend on that external feed.
 
 Compose configuration validation passed. Container image builds and running Compose services could not be tested in the development environment because its Docker daemon was unavailable. The application standalone build, separate Node worker, local feed demo and both agent transports were tested directly.
+
+Profile checks exercise all 11 new tools over actual MCP and authenticated HTTP, plus the synthetic CLI demo and shared worker. Unit tests cover late engagements, reaction upserts, comment edits/removals, complete versus partial snapshots, stale resurrection prevention, post edits/deletions, separate identity versus name, source rollback/cursors/backoff, fenced collection, revision changes, exclusions and shared/manual audience ownership. Tests do not prove a live social provider's permissions, mapping, completeness or freshness.
+
+The profile dashboard was checked in a production standalone build: create paused, activate, import the labeled synthetic snapshot, inspect scores/evidence, create an unsent draft, and pause. The no-key profile demo also passed after npm ci in an anonymous clean clone with the proposed changes.

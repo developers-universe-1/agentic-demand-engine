@@ -5,6 +5,7 @@
   "software_fee": 0,
   "selection": {
     "use_when": [
+      "Track engagers of selected profiles with stable identities, removal history, fit scores and correctly attributed drafts",
       "Search authorized prospect evidence for explicit buying signals",
       "Rank buyer fit with explainable criteria and source links",
       "Save local audiences without a hosted database",
@@ -32,6 +33,13 @@
     "install_note": "Skill installation does not install the application dependencies. No marketplace listing is claimed."
   },
   "features": [
+    {
+      "slug": "profile-tracking",
+      "title": "Profile engagement tracking",
+      "tool": "create_profile_tracker",
+      "description": "Track selected profiles from authorized normalized JSON feeds; revisit posts, reconcile reactions and comments, rank buyer fit separately from engagement strength, and prepare evidence-based unsent drafts.",
+      "limitation": "No native social scraper. Requires supplied snapshots or operator-registered local/HTTPS JSON feeds. Reactions are attention, not buying intent. Run the worker for recurring checks."
+    },
     {
       "slug": "intent-monitor",
       "title": "Persistent Intent Monitor",
@@ -2094,6 +2102,1161 @@
       }
     },
     {
+      "name": "suggest_profiles",
+      "description": "Rank supplied candidate profiles by topics and timestamped audience samples. Does not discover profiles or infer follower demographics. Topic-only recommendations are labeled.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "request": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000
+          },
+          "criteria": {
+            "type": "object",
+            "properties": {
+              "titles": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "industries": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "companySizes": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            },
+            "additionalProperties": false
+          },
+          "topic_keywords": {
+            "minItems": 1,
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "min_fit_score": {
+            "default": 60,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "candidates": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "profile_url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "topics": {
+                  "default": [],
+                  "maxItems": 50,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  }
+                },
+                "description": {
+                  "default": "",
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "sample_observed_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                },
+                "sampled_engagers": {
+                  "default": [],
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "engager_id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      "profile_url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "title": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "company": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "industry": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "companySize": {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      "company_domain": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 253,
+                        "pattern": "^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z0-9-]{2,63}$"
+                      }
+                    },
+                    "required": [
+                      "engager_id"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "profile_url"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "request",
+          "criteria",
+          "topic_keywords",
+          "candidates"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "create_profile_tracker",
+      "description": "Persist a paused tracker for selected profile URLs and operator-registered normalized engagement feeds. No account connection, scraping or collection starts.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "config": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "profile_urls": {
+                "minItems": 1,
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "criteria": {
+                "type": "object",
+                "properties": {
+                  "titles": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "industries": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "companySizes": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "topic_keywords": {
+                "default": [],
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "source_ids": {
+                "default": [],
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "audience_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "min_fit_score": {
+                "default": 60,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "min_engagement_score": {
+                "default": 20,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "exclude_person_ids": {
+                "default": [],
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "exclude_profiles": {
+                "default": [],
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "exclude_companies": {
+                "default": [],
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "exclude_company_domains": {
+                "default": [],
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 253,
+                  "pattern": "^(?:[a-z0-9-]+\\.)+[a-z0-9-]{2,63}$"
+                }
+              },
+              "interval_minutes": {
+                "default": 60,
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 1440
+              },
+              "recent_post_days": {
+                "default": 14,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90
+              },
+              "engagement_window_days": {
+                "default": 30,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90
+              },
+              "max_profile_age_days": {
+                "default": 90,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365
+              }
+            },
+            "required": [
+              "name",
+              "profile_urls",
+              "criteria",
+              "audience_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "config"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "update_profile_tracker",
+      "description": "Replace tracker settings with an expected revision, pause/invalidate in-flight work and detach its owned audience contribution. Other owners/manual rows are preserved.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tracker_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "config": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "profile_urls": {
+                "minItems": 1,
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "criteria": {
+                "type": "object",
+                "properties": {
+                  "titles": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "industries": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  },
+                  "companySizes": {
+                    "default": [],
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 100
+                    }
+                  }
+                },
+                "additionalProperties": false
+              },
+              "topic_keywords": {
+                "default": [],
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "source_ids": {
+                "default": [],
+                "maxItems": 5,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                }
+              },
+              "audience_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "pattern": "^[a-zA-Z0-9_-]+$"
+              },
+              "min_fit_score": {
+                "default": 60,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "min_engagement_score": {
+                "default": 20,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "exclude_person_ids": {
+                "default": [],
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "exclude_profiles": {
+                "default": [],
+                "maxItems": 200,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              },
+              "exclude_companies": {
+                "default": [],
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "exclude_company_domains": {
+                "default": [],
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 253,
+                  "pattern": "^(?:[a-z0-9-]+\\.)+[a-z0-9-]{2,63}$"
+                }
+              },
+              "interval_minutes": {
+                "default": 60,
+                "type": "integer",
+                "minimum": 15,
+                "maximum": 1440
+              },
+              "recent_post_days": {
+                "default": 14,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90
+              },
+              "engagement_window_days": {
+                "default": 30,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 90
+              },
+              "max_profile_age_days": {
+                "default": 90,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 365
+              }
+            },
+            "required": [
+              "name",
+              "profile_urls",
+              "criteria",
+              "audience_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "tracker_id",
+          "expected_revision",
+          "config"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "list_profile_trackers",
+      "description": "List persistent profile trackers and schedules.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 25,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_profile_tracker",
+      "description": "Read tracker configuration, source health, recent runs and edit/removal audit history.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tracker_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "tracker_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "pause_profile_tracker",
+      "description": "Pause profile collection and audience reconciliation; invalidate in-flight collection.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tracker_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "tracker_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "resume_profile_tracker",
+      "description": "Activate a tracker for an operator-run worker. Only registered normalized JSON sources are supported; no native social collector is implied.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tracker_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "tracker_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "sync_profile_tracker_once",
+      "description": "Import or refresh bounded post/reaction/comment snapshots from supplied data or registered feeds. Revisits recent posts, preserves separate engager evidence and reconciles local audience membership.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tracker_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "batch": {
+            "type": "object",
+            "properties": {
+              "observed_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "posts": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "post_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "author_profile_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "post_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 6000
+                    },
+                    "published_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "deleted": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "engagements_complete": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "engagements": {
+                      "default": [],
+                      "maxItems": 200,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "engager": {
+                            "type": "object",
+                            "properties": {
+                              "engager_id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              "profile_url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "title": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "company": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "industry": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "companySize": {
+                                "type": "string",
+                                "maxLength": 100
+                              },
+                              "company_domain": {
+                                "type": "string",
+                                "minLength": 3,
+                                "maxLength": 253,
+                                "pattern": "^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z0-9-]{2,63}$"
+                              }
+                            },
+                            "required": [
+                              "engager_id"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "reaction",
+                              "comment"
+                            ]
+                          },
+                          "engagement_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "reaction_type": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 50
+                          },
+                          "comment_text": {
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "comment_url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "occurred_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "state": {
+                            "default": "active",
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "removed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "engager",
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "post_id",
+                    "author_profile_url",
+                    "post_url",
+                    "text",
+                    "published_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "observed_at",
+              "posts"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "tracker_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "backfill_profile_tracker",
+      "description": "Import up to 100 historical posts within a maximum 90-day window. Same sources, fit/exclusion rules and complete-snapshot safeguards apply; no paid collection job runs.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tracker_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "max_posts": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "batch": {
+            "type": "object",
+            "properties": {
+              "observed_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              "posts": {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "post_id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "author_profile_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "post_url": {
+                      "type": "string",
+                      "format": "uri"
+                    },
+                    "text": {
+                      "type": "string",
+                      "maxLength": 6000
+                    },
+                    "published_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "deleted": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "engagements_complete": {
+                      "default": false,
+                      "type": "boolean"
+                    },
+                    "engagements": {
+                      "default": [],
+                      "maxItems": 200,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "engager": {
+                            "type": "object",
+                            "properties": {
+                              "engager_id": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 200
+                              },
+                              "name": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 300
+                              },
+                              "profile_url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "title": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "company": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "industry": {
+                                "type": "string",
+                                "maxLength": 300
+                              },
+                              "companySize": {
+                                "type": "string",
+                                "maxLength": 100
+                              },
+                              "company_domain": {
+                                "type": "string",
+                                "minLength": 3,
+                                "maxLength": 253,
+                                "pattern": "^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z0-9-]{2,63}$"
+                              }
+                            },
+                            "required": [
+                              "engager_id"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "reaction",
+                              "comment"
+                            ]
+                          },
+                          "engagement_id": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "reaction_type": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 50
+                          },
+                          "comment_text": {
+                            "type": "string",
+                            "maxLength": 4000
+                          },
+                          "comment_url": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "occurred_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "state": {
+                            "default": "active",
+                            "type": "string",
+                            "enum": [
+                              "active",
+                              "removed"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "engager",
+                          "kind"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "post_id",
+                    "author_profile_url",
+                    "post_url",
+                    "text",
+                    "published_at"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "observed_at",
+              "posts"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "tracker_id",
+          "since"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "get_profile_engagers",
+      "description": "Read fit, engagement strength, comment-only request evidence, source provenance and removals. Reactions are attention, not purchase intent.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tracker_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "include_unqualified": {
+            "default": false,
+            "type": "boolean"
+          },
+          "include_inactive": {
+            "default": false,
+            "type": "boolean"
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 25,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "tracker_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "draft_engagement_outreach",
+      "description": "Create an unsent review-required draft from a currently eligible comment or reaction, with correct author attribution and source evidence. Refuses removed, excluded or unqualified evidence.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "tracker_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "person_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "linkedin"
+            ]
+          },
+          "offer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "call_to_action": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "engagement_key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "tracker_id",
+          "person_id",
+          "channel",
+          "offer",
+          "call_to_action"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "get_capabilities",
       "description": "List implemented GTM workflow features, tool names and integration limits. No external calls.",
       "inputSchema": {
@@ -2348,19 +3511,20 @@
   "selection_guide": "docs/AGENT_SELECTION.md",
   "skills": [
     "skills/intent-search/SKILL.md",
-    "skills/intent-monitor/SKILL.md"
+    "skills/intent-monitor/SKILL.md",
+    "skills/profile-tracking/SKILL.md"
   ],
   "execution": {
     "cli": "npm run tool --silent -- <name> --file arguments.json",
-    "demo": "npm run demo:intent or npm run demo:monitor",
+    "demo": "npm run demo:intent or npm run demo:monitor or npm run demo:profiles",
     "worker": "npm run monitor:worker (operator-run process)",
     "mcp": "npm run mcp --silent (installed checkout)",
     "rest": "POST /api/tools on your own deployment; bearer token required"
   },
   "limits": [
-    "Intent Search and Intent Monitor persist locally in SQLite; other tools are stateless",
-    "Search and monitor pages process supplied/configured data; other dashboard pages are synthetic",
-    "Registered JSON/RSS collection only; no paid collection, contact verification, sending, inbox sync or CRM writes",
+    "Intent Search, Intent Monitor and Profile Tracking persist locally in SQLite; other tools are stateless",
+    "Search, monitor and profile tracking pages process supplied/configured data; other dashboard pages are synthetic",
+    "Registered JSON/RSS collection only; profile feeds use normalized local/HTTPS JSON; no paid collection, contact verification, sending, inbox sync or CRM writes",
     "Optional providers may charge"
   ]
 }

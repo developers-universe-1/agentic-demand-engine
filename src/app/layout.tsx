@@ -4,16 +4,16 @@ import { Toaster } from 'sonner'
 
 export const metadata: Metadata = {
   title: 'Community Demand Engine',
-  description: 'Free MIT Intent Search, recurring JSON/RSS monitoring, local audiences and GTM tools. MCP, REST, JSON CLI and portable OpenClaw skills.',
+  description: 'Free MIT Intent Search, profile engagement tracking, recurring JSON/RSS monitoring, local audiences and GTM tools. MCP, REST, JSON CLI and portable OpenClaw skills.',
   openGraph: {
     title: 'Community Demand Engine',
-    description: 'Free MIT Intent Search, recurring JSON/RSS monitoring, local audiences and GTM tools. MCP, REST, JSON CLI and portable OpenClaw skills.',
+    description: 'Free MIT Intent Search, profile engagement tracking, recurring JSON/RSS monitoring, local audiences and GTM tools. MCP, REST, JSON CLI and portable OpenClaw skills.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Community Demand Engine',
-    description: 'Free MIT Intent Search, recurring JSON/RSS monitoring, local audiences and GTM tools. MCP, REST, JSON CLI and portable OpenClaw skills.',
+    description: 'Free MIT Intent Search, profile engagement tracking, recurring JSON/RSS monitoring, local audiences and GTM tools. MCP, REST, JSON CLI and portable OpenClaw skills.',
   },
 }
 

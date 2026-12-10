@@ -1,7 +1,7 @@
 {
   "name": "mcp-demand-engine",
   "version": "1.1.0",
-  "description": "Free MIT Intent Search, recurring Intent Monitor and GTM tools for AI agents. JSON/RSS feeds, saved audiences, MCP, REST, CLI and OpenClaw skills.",
+  "description": "Free MIT Intent Search, Intent Monitor, Profile Tracking and GTM tools for AI agents. MCP, REST, CLI and OpenClaw skills; bring authorized data.",
   "private": false,
   "keywords": [
     "mcp",
@@ -19,7 +19,8 @@
     "intent-search",
     "openclaw",
     "agent-skills",
-    "intent-monitoring"
+    "intent-monitoring",
+    "profile-tracking"
   ],
   "author": "",
   "license": "MIT",
@@ -41,7 +42,9 @@
     "tool": "tsx --env-file-if-exists=.env scripts/tool.ts",
     "demo:intent": "tsx scripts/demo-intent.ts",
     "monitor:worker": "tsx --env-file-if-exists=.env scripts/monitor-worker.ts",
-    "demo:monitor": "tsx scripts/demo-monitor.ts"
+    "demo:monitor": "tsx scripts/demo-monitor.ts",
+    "profiles:worker": "tsx --env-file-if-exists=.env scripts/monitor-worker.ts",
+    "demo:profiles": "tsx scripts/demo-profiles.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",

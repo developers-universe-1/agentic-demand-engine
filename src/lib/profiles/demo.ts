@@ -1,0 +1,4 @@
+export function profileDemoBatch() {
+  return { observed_at: new Date(Date.now() - 1000).toISOString(), posts: [{ post_id: 'synthetic-post', author_profile_url: 'https://example.org/creators/outbound', post_url: 'https://example.org/posts/outbound', text: 'Outbound workflow discussion', published_at: new Date(Date.now() - 86400000).toISOString(), engagements_complete: false, engagements: [{ kind: 'comment', engagement_id: 'synthetic-comment', comment_text: 'I am looking for outbound recommendations', engager: { engager_id: 'synthetic-founder', name: 'Fictitious Founder', title: 'Founder', profile_url: 'https://example.org/people/founder' } }] }] }
+}
+export const profileDemoConfig = { name: 'Synthetic founder engagement', profile_urls: ['https://example.org/creators/outbound'], criteria: { titles: ['Founder'] }, topic_keywords: ['outbound'], source_ids: [], audience_id: 'profile-demo', min_fit_score: 60, min_engagement_score: 20 }

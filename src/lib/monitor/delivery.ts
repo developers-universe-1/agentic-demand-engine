@@ -1,7 +1,7 @@
 import { getDocument, putDocument } from '../intent/store'
 import type { IntentResult } from '../intent/engine'
 import { configOf, monitorDb, requireMonitor, type EventBody, type EventRow, type MonitorRow } from './storage'
-import { excluded } from './evaluate'
+import { excluded, canonicalUrl } from './evaluate'
 type OwnedResult = IntentResult & { monitor_ids?: string[]; monitor_raw_person_id?: string; monitor_company_domain?: string }
 interface Audience { list_id: string; name: string; updated_at: string; results: OwnedResult[] }
 export function removeOwnedResults(row: MonitorRow, all = false) {
@@ -41,7 +41,7 @@ export function drainMonitorDeliveries(monitorId: string) {
         continue
       }
       if (!body.result) continue
-      const index = audience.results.findIndex(person => person.person_id === body.result!.person_id)
+      const index = audience.results.findIndex(person => person.person_id === body.result!.person_id || Boolean(person.profile_url && body.result!.profile_url && canonicalUrl(person.profile_url) === canonicalUrl(body.result!.profile_url)))
       if (index < 0 && audience.results.length >= 500) continue // Keep durable outbox pending until capacity/configuration changes.
       const existing = index < 0 ? undefined : audience.results[index]
       // Explicitly saved/manual list entries are never overwritten or removed by a monitor.

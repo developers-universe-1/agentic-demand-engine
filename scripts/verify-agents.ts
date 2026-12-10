@@ -13,7 +13,7 @@ const testDirectory = mkdtempSync(resolve(tmpdir(), 'demand-agent-check-'))
 const signal = { id: 'signal-1', person_id: 'person-1', type: 'hiring', text: 'Hiring sales engineers', occurred_at: '2026-12-10T12:00:00Z', source_url: 'https://example.org/posts/1' }
 type Sample = { name: string; arguments: Record<string, unknown>; check: (result: any) => void }
 const samples: Sample[] = [
-  { name: 'get_capabilities', arguments: {}, check: data => assert.equal(data.features.length, 8) },
+  { name: 'get_capabilities', arguments: {}, check: data => assert.equal(data.features.length, 9) },
   { name: 'get_lead_feed', arguments: {}, check: data => { assert.equal(data.synthetic, true); assert.ok(data.leads.length) } },
   { name: 'get_watchlist', arguments: {}, check: data => { assert.equal(data.synthetic, true); assert.ok(data.watchlist.length) } },
   { name: 'import_records', arguments: { provider: 'fixture', records: [{ name: 'Example', title: 'CTO' }] }, check: data => { assert.equal(data.persisted, false); assert.equal(data.records[0].title, 'CTO') } },
@@ -29,13 +29,15 @@ const providerCall = { name: 'get_apify_dataset', arguments: { dataset_id: 'fixt
 const manifest = JSON.parse(readFileSync(resolve(root, 'agent-tools.json'), 'utf8'))
 const intentNames = ['save_targeting', 'get_targeting', 'plan_intent_search', 'run_intent_search', 'get_intent_search', 'save_intent_results', 'get_intent_list']
 const monitorNames = ['preview_intent_monitor', 'create_intent_monitor', 'update_intent_monitor', 'list_intent_monitors', 'pause_intent_monitor', 'resume_intent_monitor', 'run_intent_monitor_once', 'get_intent_monitor', 'list_intent_monitor_events', 'review_intent_monitor_event']
-const expectedNames = [...samples.map(item => item.name), providerCall.name, ...intentNames, ...monitorNames].sort()
+const profileNames = ['suggest_profiles', 'create_profile_tracker', 'update_profile_tracker', 'list_profile_trackers', 'get_profile_tracker', 'pause_profile_tracker', 'resume_profile_tracker', 'sync_profile_tracker_once', 'backfill_profile_tracker', 'get_profile_engagers', 'draft_engagement_outreach']
+const expectedNames = [...samples.map(item => item.name), providerCall.name, ...intentNames, ...monitorNames, ...profileNames].sort()
 assert.deepEqual(manifest.tools.map((tool: { name: string }) => tool.name).sort(), expectedNames)
 
 function environment(fixture = false): Record<string, string> & { NODE_ENV: 'production' } {
   const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined))
   env.DEMAND_DATA_DIR = testDirectory
   env.DEMAND_MONITOR_SOURCES = ''
+  env.DEMAND_PROFILE_SOURCES = ''
   env.APIFY_API_TOKEN = fixture ? 'fixture-token' : ''
   env.DEMAND_API_TOKEN = 'local-verification-token'
   if (fixture) {
@@ -75,6 +77,27 @@ async function verifyMonitor(call: (name: string, args: Record<string, unknown>)
   assert.equal((await call('pause_intent_monitor', { monitor_id: id })).status, 'paused')
 }
 
+async function verifyProfiles(call: (name: string, args: Record<string, unknown>) => Promise<any>) {
+  const author = 'https://example.org/creators/transport'
+  const config = { name: 'Transport profile tracker', profile_urls: [author], criteria: { titles: ['Founder'] }, topic_keywords: ['outbound'], audience_id: 'profile-verification' }
+  const suggested = await call('suggest_profiles', { request: 'Find outbound creators', criteria: config.criteria, topic_keywords: config.topic_keywords, candidates: [{ profile_url: author, topics: ['outbound'] }] })
+  assert.equal(suggested.candidates[0].audience_fit_score, null)
+  const row = await call('create_profile_tracker', { config }), args = { tracker_id: row.tracker_id }
+  assert.equal(row.status, 'paused')
+  assert.ok((await call('list_profile_trackers', {})).total >= 1)
+  assert.equal((await call('update_profile_tracker', { ...args, expected_revision: 1, config })).revision, 2)
+  await call('resume_profile_tracker', args)
+  const batch = { observed_at: new Date(Date.now() - 1000).toISOString(), posts: [{ post_id: 'p', author_profile_url: author, post_url: 'https://example.org/posts/transport', text: 'Outbound discussion', published_at: new Date(Date.now() - 86400000).toISOString(), engagements: [{ kind: 'reaction', reaction_type: 'like', engager: { engager_id: 'transport', name: 'Example Founder', title: 'Founder', profile_url: 'https://example.org/people/transport' } }] }] }
+  assert.equal((await call('sync_profile_tracker_once', { ...args, batch })).updates, 1)
+  assert.equal((await call('backfill_profile_tracker', { ...args, since: new Date(Date.now() - 7 * 86400000).toISOString(), batch })).updates, 0)
+  const engagers = await call('get_profile_engagers', args)
+  assert.equal(engagers.total, 1); assert.equal(engagers.engagers[0].explicit_intent, null)
+  const draft = await call('draft_engagement_outreach', { ...args, person_id: engagers.engagers[0].person_id, channel: 'email', offer: 'A free checklist.', call_to_action: 'Interested?' })
+  assert.equal(draft.sent, false); assert.match(draft.body, /your like/)
+  assert.equal((await call('get_profile_tracker', args)).pending_audience_updates, 0)
+  assert.equal((await call('pause_profile_tracker', args)).status, 'paused')
+}
+
 async function verifyMcp(fixture = false) {
   const client = new Client({ name: 'public-install-verification', version: '1.0.0' })
   try {
@@ -105,6 +128,10 @@ async function verifyMcp(fixture = false) {
         assert.ok(!result.isError, name)
         return JSON.parse((result.content as { text: string }[])[0].text)
       })
+      await verifyProfiles(async (name, args) => {
+        const result = await client.callTool({ name, arguments: args }); assert.ok(!result.isError, name)
+        return JSON.parse((result.content as { text: string }[])[0].text)
+      })
       const provider = await client.callTool(providerCall)
       assert.equal(provider.isError, true)
       assert.match((provider.content as { text: string }[])[0].text, /APIFY_API_TOKEN/)
@@ -112,7 +139,7 @@ async function verifyMcp(fixture = false) {
       assert.equal(invalid.isError, true)
     }
   } finally { await client.close() }
-  console.log(fixture ? 'MCP: Apify success path passed with test-only provider fixture (no live API call)' : 'MCP: all 28 non-billable tools, 29-tool discovery, missing provider credentials and invalid inputs passed')
+  console.log(fixture ? 'MCP: Apify success path passed with test-only provider fixture (no live API call)' : 'MCP: all 39 non-billable tools, 40-tool discovery, missing provider credentials and invalid inputs passed')
 }
 
 async function availablePort() {
@@ -177,13 +204,17 @@ async function verifyHttp(fixture = false) {
         assert.equal(response.status, 200, name)
         return (await response.json()).result
       })
+      await verifyProfiles(async (name, args) => {
+        const response = await post({ name, arguments: args }); assert.equal(response.status, 200, name)
+        return (await response.json()).result
+      })
       assert.equal((await post({ name: 'score_icp', arguments: {} })).status, 400)
       const provider = await post(providerCall)
       assert.equal(provider.status, 400)
       assert.match((await provider.json()).error, /APIFY_API_TOKEN/)
     }
   } finally { await stop(child) }
-  console.log(fixture ? 'HTTP: Apify fixture success path passed (no live API call)' : 'HTTP: all 28 non-billable tools, discovery/OpenAPI, agent files, auth and validation passed')
+  console.log(fixture ? 'HTTP: Apify fixture success path passed (no live API call)' : 'HTTP: all 39 non-billable tools, discovery/OpenAPI, agent files, auth and validation passed')
 }
 
 function verifyCli() {
@@ -197,9 +228,11 @@ function verifyCli() {
   const monitorDemo = JSON.parse(execFileSync('npm', ['--prefix', root, 'run', 'demo:monitor', '--silent'], { cwd: resolve(root, '..'), env: environment(), encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }))
   assert.equal(monitorDemo.duplicate_check.new_events, 0)
   assert.equal(monitorDemo.audience.total, 2)
+  const profileDemo = JSON.parse(execFileSync('npm', ['--prefix', root, 'run', 'demo:profiles', '--silent'], { cwd: resolve(root, '..'), env: environment(), encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }))
+  assert.equal(profileDemo.synthetic, true); assert.equal(profileDemo.removed.retractions, 2); assert.equal(profileDemo.draft.sent, false)
   const tick = JSON.parse(execFileSync('npm', ['--prefix', root, 'run', 'monitor:worker', '--silent', '--', '--once'], { cwd: resolve(root, '..'), env: environment(), encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }))
   assert.ok(Array.isArray(tick.runs))
-  console.log('CLI: schema discovery, stdin planning, synthetic search/monitor demos and worker --once passed')
+  console.log('CLI: schema discovery, stdin planning, synthetic search/monitor/profile demos and worker --once passed')
 }
 
 async function main() {
@@ -207,6 +240,6 @@ async function main() {
   await verifyMcp()
   await verifyMcp(true)
   if (process.argv.includes('--http')) { await verifyHttp(); await verifyHttp(true) }
-  console.log('Verified all 29 tools. Apify success is mocked; live access still requires an operator account/token.')
+  console.log('Verified all 40 tools. Apify success is mocked; live access still requires an operator account/token.')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 }).finally(() => rmSync(testDirectory, { recursive: true, force: true }))

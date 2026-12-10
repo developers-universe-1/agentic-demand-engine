@@ -41,3 +41,5 @@ next-env.d.ts
 
 # Operator source registrations and incoming prospect feeds
 monitor-feeds/
+
+profile-feeds/

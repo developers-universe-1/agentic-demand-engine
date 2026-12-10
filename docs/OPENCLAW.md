@@ -49,3 +49,7 @@ Official format and install references: [Skills CLI](https://docs.openclaw.ai/cl
 Install the separate skill with `openclaw skills install ./skills/intent-monitor`. Its setup and operational boundaries are in docs/INTENT_MONITOR.md. It uses the same CLI/MCP tools and requires a separately operated worker for recurring checks. Skill installation alone does not activate monitors or create a service.
 
 The intent-monitor skill also passed frontmatter validation and the OpenClaw 2026.12.7 isolated local-directory installer. The test Gateway was not connected; no live Gateway execution or marketplace listing is claimed.
+
+## Profile tracking skill
+
+Install with `openclaw skills install ./skills/profile-tracking`. It selects the same MCP/CLI tools, documents authorized normalized feeds, and keeps post-author evidence separate from engagers. Try `npm run demo:profiles` after application installation. Recurring checks need a separately operated shared worker; skill installation alone starts nothing. No marketplace listing or live Gateway execution is claimed.

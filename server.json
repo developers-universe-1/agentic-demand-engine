@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "developers-universe-1/mcp-demand-engine",
   "version": "1.1.0",
-  "description": "Free MIT Intent Search, local saved audiences and GTM tools for AI agents.",
+  "description": "Free MIT Intent Search, Intent Monitor, Profile Tracking and GTM tools; MCP, REST and CLI. Bring authorized data; no native social scraper or sending.",
   "homepage": "https://github.com/developers-universe-1/agentic-demand-engine",
   "repository": {
     "type": "git",
@@ -111,6 +111,50 @@
     {
       "name": "review_intent_monitor_event",
       "description": "Approve or reject an ambiguous evidence event with an explicit reason. Exclusions and monitor revision still apply; approval only queues local audience delivery."
+    },
+    {
+      "name": "suggest_profiles",
+      "description": "Rank supplied candidate profiles by topics and timestamped audience samples. Does not discover profiles or infer follower demographics. Topic-only recommendations are labeled."
+    },
+    {
+      "name": "create_profile_tracker",
+      "description": "Persist a paused tracker for selected profile URLs and operator-registered normalized engagement feeds. No account connection, scraping or collection starts."
+    },
+    {
+      "name": "update_profile_tracker",
+      "description": "Replace tracker settings with an expected revision, pause/invalidate in-flight work and detach its owned audience contribution. Other owners/manual rows are preserved."
+    },
+    {
+      "name": "list_profile_trackers",
+      "description": "List persistent profile trackers and schedules."
+    },
+    {
+      "name": "get_profile_tracker",
+      "description": "Read tracker configuration, source health, recent runs and edit/removal audit history."
+    },
+    {
+      "name": "pause_profile_tracker",
+      "description": "Pause profile collection and audience reconciliation; invalidate in-flight collection."
+    },
+    {
+      "name": "resume_profile_tracker",
+      "description": "Activate a tracker for an operator-run worker. Only registered normalized JSON sources are supported; no native social collector is implied."
+    },
+    {
+      "name": "sync_profile_tracker_once",
+      "description": "Import or refresh bounded post/reaction/comment snapshots from supplied data or registered feeds. Revisits recent posts, preserves separate engager evidence and reconciles local audience membership."
+    },
+    {
+      "name": "backfill_profile_tracker",
+      "description": "Import up to 100 historical posts within a maximum 90-day window. Same sources, fit/exclusion rules and complete-snapshot safeguards apply; no paid collection job runs."
+    },
+    {
+      "name": "get_profile_engagers",
+      "description": "Read fit, engagement strength, comment-only request evidence, source provenance and removals. Reactions are attention, not purchase intent."
+    },
+    {
+      "name": "draft_engagement_outreach",
+      "description": "Create an unsent review-required draft from a currently eligible comment or reaction, with correct author attribution and source evidence. Refuses removed, excluded or unqualified evidence."
     },
     {
       "name": "get_capabilities",

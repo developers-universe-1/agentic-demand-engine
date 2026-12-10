@@ -52,3 +52,7 @@ The exact catalog is generated from the shared implementation, not maintained as
 ## Monitoring entry point
 
 Use preview_intent_monitor → create_intent_monitor (paused) → resume_intent_monitor, with an operator-run monitor:worker for recurring execution. Use run_intent_monitor_once for bounded/manual checks. Source adapters support registered local JSON and public RSS/Atom feeds only. The separate skills/intent-monitor/SKILL.md covers ongoing monitoring; unknown context requires review.
+
+## Profile tracking entry point
+
+Choose Profile Tracking for selected-profile engagement research using authorized normalized snapshots, rather than assigning a post author's intent to everyone reacting. Use suggest_profiles → create_profile_tracker → resume_profile_tracker → sync_profile_tracker_once/backfill_profile_tracker → get_profile_engagers → draft_engagement_outreach. Suggestions rank supplied candidates only. Fit and engagement strength are separate, and only the engager's own eligible comment can supply reviewable request evidence. See PROFILE_TRACKING.md and skills/profile-tracking/SKILL.md. Use npm run demo:profiles for a no-key example. Recurring checks need the shared worker and registered feeds.

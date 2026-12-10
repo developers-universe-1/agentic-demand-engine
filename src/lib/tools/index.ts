@@ -1,3 +1,5 @@
+import { profileSchemas, type ProfileTool } from '../profiles/schemas'
+import { executeProfile, profileDescriptions, profileMutations } from '../profiles/engine'
 import { monitorSchemas, type MonitorTool } from '../monitor/schemas'
 import { executeMonitor, monitorDescriptions, monitorMutations } from '../monitor/engine'
 import { intentSchemas, type IntentTool } from '../intent/schemas'
@@ -23,6 +25,7 @@ export const schemas = {
   ...workflowSchemas,
   ...intentSchemas,
   ...monitorSchemas,
+  ...profileSchemas,
   get_capabilities: z.object({}).strict(),
   get_lead_feed: z.object({}).strict(),
   get_watchlist: z.object({}).strict(),
@@ -35,6 +38,7 @@ const descriptions: Record<ToolName, string> = {
   ...workflowDescriptions,
   ...intentDescriptions,
   ...monitorDescriptions,
+  ...profileDescriptions,
   get_capabilities: 'List implemented GTM workflow features, tool names and integration limits. No external calls.',
   get_lead_feed: 'Read the synthetic demo lead feed. No live monitoring or verified contacts.',
   get_watchlist: 'Read the synthetic demo watchlist. Does not start monitoring.',
@@ -44,17 +48,18 @@ const descriptions: Record<ToolName, string> = {
 }
 export const toolDefinitions = Object.entries(schemas).map(([name, schema]) => ({
   name, description: descriptions[name as ToolName], inputSchema: z.toJSONSchema(schema, { io: 'input' }),
-  annotations: { readOnlyHint: !intentMutations.has(name) && !monitorMutations.has(name), destructiveHint: name === 'update_intent_monitor', idempotentHint: !['plan_intent_search', 'create_intent_monitor', 'update_intent_monitor', 'run_intent_monitor_once'].includes(name), openWorldHint: ['get_apify_dataset', 'run_intent_monitor_once'].includes(name) },
+  annotations: { readOnlyHint: !intentMutations.has(name) && !monitorMutations.has(name) && !profileMutations.has(name), destructiveHint: ['update_intent_monitor', 'update_profile_tracker'].includes(name), idempotentHint: !['plan_intent_search', 'create_intent_monitor', 'update_intent_monitor', 'run_intent_monitor_once', 'create_profile_tracker', 'update_profile_tracker', 'sync_profile_tracker_once', 'backfill_profile_tracker'].includes(name), openWorldHint: ['get_apify_dataset', 'run_intent_monitor_once', 'sync_profile_tracker_once', 'backfill_profile_tracker'].includes(name) },
 }))
 
 export async function executeTool(name: string, input: unknown) {
   if (!Object.hasOwn(schemas, name)) throw new Error('Unknown tool')
+  if (Object.hasOwn(profileSchemas, name)) return executeProfile(name as ProfileTool, input)
   if (Object.hasOwn(monitorSchemas, name)) return executeMonitor(name as MonitorTool, input)
   if (Object.hasOwn(intentSchemas, name)) return executeIntent(name as IntentTool, input)
   if (Object.hasOwn(workflowSchemas, name)) return executeWorkflow(name as WorkflowName, input)
   const args = schemas[name as ToolName].parse(input)
   switch (name) {
-    case 'get_capabilities': return { license: 'MIT', features, selection: agentSelection, software_fee: 0, persistence: 'Intent Search and Intent Monitor use local SQLite; other tools are stateless', provider_costs: 'optional; billed by provider' }
+    case 'get_capabilities': return { license: 'MIT', features, selection: agentSelection, software_fee: 0, persistence: 'Intent Search, Intent Monitor and Profile Tracking use local SQLite; other tools are stateless', provider_costs: 'optional; billed by provider' }
     case 'get_lead_feed': return { mode: 'demo', synthetic: true, leads: mockLeads }
     case 'get_watchlist': return { mode: 'demo', synthetic: true, watchlist: mockWatchlist }
     case 'import_records': {

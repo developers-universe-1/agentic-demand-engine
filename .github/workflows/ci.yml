@@ -24,3 +24,4 @@ jobs:
       - run: npm run verify:agents -- --http
       - run: npm run demo:intent
       - run: npm run demo:monitor
+      - run: npm run demo:profiles

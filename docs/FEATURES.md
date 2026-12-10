@@ -1,9 +1,10 @@
 # Open-source GTM feature catalog
 
-Community Demand Engine exposes demand research and outreach planning workflows as MIT-licensed MCP tools and REST operations. No software subscription or paid model is required. Intent Search and Intent Monitor save their state and audiences in local SQLite. Remaining workflow tools process supplied records and return stateless results.
+Community Demand Engine exposes demand research and outreach planning workflows as MIT-licensed MCP tools and REST operations. No software subscription or paid model is required. Intent Search, Intent Monitor and Profile Tracking save their state and audiences in local SQLite. Remaining workflow tools process supplied records and return stateless results.
 
 | Feature | Tool | Implemented locally | Bring your own integration |
 | --- | --- | --- | --- |
+| Profile Tracking | `create_profile_tracker`, `sync_profile_tracker_once`, lifecycle/backfill/engager/draft tools | Selected-profile snapshots, stable identities, late engagement, edit/removal audit, separate fit and strength, owned audiences and unsent drafts | Authorized normalized local/HTTPS JSON; no native social collector. See [guide](PROFILE_TRACKING.md) |
 | Intent Monitor | `create_intent_monitor`, `run_intent_monitor_once`, monitor lifecycle/review tools | Persistent schedules, registered JSON/RSS collection, context review, exclusions, source health and deduplicated local audience delivery | An operator-run worker and configured authorized feeds |
 | Intent Search and saved audiences | `plan_intent_search`, `run_intent_search`, `save_intent_results` | Review filters, rank supplied evidence and buyer fit, and persist selected results | Authorized collection/export before local search |
 | Buying signals and tracked profiles | `find_signals` | Deduplicate and filter supplied posts, follows, funding, hiring, job changes and engagement events; preserve source URLs | Collection beyond registered monitor feeds |

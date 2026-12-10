@@ -6,7 +6,7 @@ describe('GitHub agent discovery', () => {
   it('keeps the static schema catalog aligned with runtime discovery', () => {
     const manifest = JSON.parse(readFileSync(resolve(root, 'agent-tools.json'), 'utf8'))
     expect(manifest.tools).toEqual(toolDefinitions)
-    expect(manifest.tools).toHaveLength(29)
+    expect(manifest.tools).toHaveLength(40)
     const monitorInput = manifest.tools.find((tool: { name: string }) => tool.name === 'create_intent_monitor').inputSchema.properties.config
     expect(monitorInput.required).not.toContain('interval_minutes')
     expect(monitorInput.required).toEqual(expect.arrayContaining(['name', 'request', 'criteria', 'keywords', 'audience_id']))

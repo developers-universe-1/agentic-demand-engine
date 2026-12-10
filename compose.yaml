@@ -9,9 +9,11 @@ services:
     environment:
       DEMAND_DATA_DIR: /app/data
       DEMAND_MONITOR_SOURCES: /feeds/sources.json
+      DEMAND_PROFILE_SOURCES: /profile-feeds/sources.json
     volumes:
       - demand-data:/app/data
       - ./monitor-feeds:/feeds:ro
+      - ./profile-feeds:/profile-feeds:ro
     init: true
     restart: unless-stopped
   worker:
@@ -22,9 +24,11 @@ services:
     environment:
       DEMAND_DATA_DIR: /app/data
       DEMAND_MONITOR_SOURCES: /feeds/sources.json
+      DEMAND_PROFILE_SOURCES: /profile-feeds/sources.json
     volumes:
       - demand-data:/app/data
       - ./monitor-feeds:/feeds:ro
+      - ./profile-feeds:/profile-feeds:ro
     init: true
     restart: unless-stopped
 volumes:

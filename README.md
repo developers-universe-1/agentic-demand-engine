@@ -2,9 +2,23 @@
 
 [![Agent checks](https://github.com/developers-universe-1/agentic-demand-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/developers-universe-1/agentic-demand-engine/actions/workflows/ci.yml)
 
-Free, MIT-licensed Intent Search, recurring Intent Monitor, GTM research and outreach planning tools for humans and their AI agents. Connect via MCP or REST to filter buying signals, score ICP fit, inspect contact evidence, draft outreach, plan LinkedIn/email sequences, organize replies and calculate campaign metrics. Self-host it, fork it, and use every implemented tool without a software subscription.
+Free, MIT-licensed Intent Search, recurring Intent Monitor, Profile Tracking, GTM research and outreach planning tools for humans and their AI agents. Connect via MCP or REST to filter buying signals, score ICP fit, inspect contact evidence, draft outreach, plan LinkedIn/email sequences, organize replies and calculate campaign metrics. Self-host it, fork it, and use every implemented tool without a software subscription.
 
 **Start free:** demo data, JSON record imports and deterministic ICP scoring run locally without API keys or a paid LLM. Hosting and optional third-party data usage may cost money. This repository does not provide free Apify credits or a hosted API.
+
+## Try profile engagement tracking without credentials
+
+```sh
+npm ci
+npm run demo:profiles
+```
+
+Track selected profiles from authorized normalized post/reaction/comment snapshots, revisit posts for late engagement, rank buyer fit separately from engagement strength, and draft unsent outreach with correct attribution. The synthetic demo runs locally and cleans up its data. No native social scraper is included; bring your own exports or registered local/HTTPS JSON feeds.
+
+- [Profile Tracking setup, data contract and limits](docs/PROFILE_TRACKING.md)
+- [Configuration](examples/profile-config.json), [batch](examples/profile-batch.json) and [source registry](examples/profile-sources.json)
+- [Portable profile tracking skill](skills/profile-tracking/SKILL.md)
+- Dashboard: `/dashboard/profile-trackers`; recurring worker: `npm run profiles:worker` (same shared worker as monitor:worker).
 
 ## Try continuous monitoring without credentials
 
@@ -66,7 +80,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:3000. Intent Search at `/dashboard/intent-search` processes supplied records. Intent Monitor at `/dashboard/intent-monitors` manages recurring configured feeds and review queues. Both save local audiences. Its initial example records are synthetic. Other dashboard pages, watchlist, pipeline stream, notifications and CRM screens remain synthetic demonstrations. The separate `import_records` tool remains stateless.
+Open http://localhost:3000. Intent Search at `/dashboard/intent-search` processes supplied records. Intent Monitor at `/dashboard/intent-monitors` manages recurring configured feeds and review queues. Profile Tracking at `/dashboard/profile-trackers` manages normalized engagement snapshots, fit scoring and drafts. These three pages save local audiences. Their initial example records are synthetic. Other dashboard pages, watchlist, pipeline stream, notifications and CRM screens remain synthetic demonstrations. The separate `import_records` tool remains stateless.
 
 ## Connect an AI agent
 
@@ -134,7 +148,7 @@ Use `npm run tool --silent -- --list` for schemas and `npm run tool --silent -- 
 | `import_records` | Validate normalized records from any provider and return them | Free, stateless; no verification/enrichment |
 | `get_apify_dataset` | Read a bounded page of an existing dataset | Bring your own Apify token; provider charges may apply |
 
-All twenty-nine tools use the same schemas and implementation in REST and MCP. A generated schema snapshot is available in `agent-tools.json` for agents browsing GitHub without a running server. Read schemas with `GET /api/tools`. JSON imports/scoring accept up to 500 records per call; HTTP bodies are capped at 1 MB. No tools send messages, create CRM records or start paid scraping jobs.
+All forty tools use the same schemas and implementation in REST and MCP. A generated schema snapshot is available in `agent-tools.json` for agents browsing GitHub without a running server. Read schemas with `GET /api/tools`. JSON imports/scoring accept up to 500 records per call; HTTP bodies are capped at 1 MB. No tools send messages, create CRM records or start paid scraping jobs.
 
 ## Bring your own data
 

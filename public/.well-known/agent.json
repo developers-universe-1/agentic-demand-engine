@@ -1,6 +1,6 @@
 {
   "name": "Community Demand Engine",
-  "description": "Free MIT Intent Search, recurring JSON/RSS Intent Monitor and GTM tools with persistent audiences, MCP, REST, JSON CLI and portable OpenClaw skills.",
+  "description": "Free MIT Intent Search, Intent Monitor, Profile Tracking and GTM tools with local audiences, MCP, REST, JSON CLI and portable OpenClaw skills.",
   "repository": "https://github.com/developers-universe-1/agentic-demand-engine",
   "license": "MIT",
   "openapi_url": "/api/openapi.json",
@@ -13,10 +13,12 @@
     "Context classification uses rules/review, not a semantic model",
     "SQLite needs a persistent local filesystem",
     "Other dashboard pages are synthetic",
-    "No paid collection, contact verification, sending, inbox sync or CRM writes"
+    "No paid collection, contact verification, sending, inbox sync or CRM writes",
+    "Profile tracking requires authorized normalized local/HTTPS JSON; no native social collector"
   ],
   "tool_schema_snapshot": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/agent-tools.json",
   "skill_url": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/skills/intent-search/SKILL.md",
   "selection_guide": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/docs/AGENT_SELECTION.md",
-  "monitor_skill_url": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/skills/intent-monitor/SKILL.md"
+  "monitor_skill_url": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/skills/intent-monitor/SKILL.md",
+  "profile_skill_url": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/skills/profile-tracking/SKILL.md"
 }

@@ -1,7 +1,7 @@
 {
   "name": "mcp-demand-engine",
   "version": "1.1.0",
-  "description": "Free open-source GTM tools for AI agents: buying-signal filtering, ICP scoring, contact evidence, outreach drafts, multichannel sequence planning, reply triage and campaign analytics. MCP and REST.",
+  "description": "Free MIT Intent Search and GTM tools for AI agents: evidence-backed prospect research, saved local audiences, ICP scoring and outreach planning. MCP, REST, JSON CLI and OpenClaw skill.",
   "private": false,
   "keywords": [
     "mcp",
@@ -15,7 +15,10 @@
     "lead-generation",
     "open-source",
     "apify",
-    "typescript"
+    "typescript",
+    "intent-search",
+    "openclaw",
+    "agent-skills"
   ],
   "author": "",
   "license": "MIT",
@@ -33,10 +36,13 @@
     "mcp": "tsx --env-file-if-exists=.env src/mcp/server.ts",
     "docs:agents": "tsx scripts/export-agent-manifest.ts",
     "docs:check": "tsx scripts/export-agent-manifest.ts --check",
-    "verify:agents": "tsx scripts/verify-agents.ts"
+    "verify:agents": "tsx scripts/verify-agents.ts",
+    "tool": "tsx --env-file-if-exists=.env scripts/tool.ts",
+    "demo:intent": "tsx scripts/demo-intent.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "better-sqlite3": "^13.2.0",
     "framer-motion": "^12.40.0",
     "lucide-react": "^1.17.0",
     "next": "^15.5.29",
@@ -49,6 +55,7 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@types/better-sqlite3": "^9.6.0",
     "@types/jest": "^29.5.12",
     "@types/node": "^20.12.7",
     "@types/react": "^19.2.15",

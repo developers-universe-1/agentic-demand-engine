@@ -1,6 +1,6 @@
 {
   "name": "mcp-demand-engine",
-  "description": "Free MIT local ICP scoring, JSON record imports, synthetic demand demos and optional Apify dataset reads.",
+  "description": "Free MIT Intent Search: search supplied buyer evidence, score ICP fit, save local audiences, and use GTM tools through MCP, REST or CLI.",
   "repository": "https://github.com/developers-universe-1/agentic-demand-engine",
   "license": "MIT",
   "install": {

@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Eye, Users, Target, LayoutDashboard, Radar, Bell, Database } from 'lucide-react'
 
 const nav = [
+  { href: '/dashboard/intent-search', label: 'Intent Search', icon: Radar },
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
   { href: '/dashboard/watchlist', label: 'Watchlist', icon: Eye },
   { href: '/dashboard/leads', label: 'Lead Feed', icon: Users },
@@ -48,8 +49,8 @@ export default function Sidebar() {
 
       <div className="p-4 border-t border-zinc-800">
         <div className="bg-zinc-800/50 rounded-lg p-3">
-          <p className="text-xs font-medium text-zinc-300">Demo Mode</p>
-          <p className="text-xs text-zinc-500 mt-0.5">Mock data — no API keys needed</p>
+          <p className="text-xs font-medium text-zinc-300">{pathname === '/dashboard/intent-search' ? 'Local workspace' : 'Demo Mode'}</p>
+          <p className="text-xs text-zinc-500 mt-0.5">{pathname === '/dashboard/intent-search' ? 'Plans and lists saved locally' : 'Mock data — no API keys needed'}</p>
         </div>
       </div>
     </aside>

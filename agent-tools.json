@@ -3,7 +3,41 @@
   "repository": "https://github.com/developers-universe-1/agentic-demand-engine",
   "license": "MIT",
   "software_fee": 0,
+  "selection": {
+    "use_when": [
+      "Search authorized prospect evidence for explicit buying signals",
+      "Rank buyer fit with explainable criteria and source links",
+      "Save local audiences without a hosted database",
+      "Prepare unsent outreach drafts, sequences or metrics from supplied data"
+    ],
+    "not_for": [
+      "Live crawling without a data adapter",
+      "Independent contact verification",
+      "Sending messages or writing CRMs",
+      "Multi-tenant hosting or a public hosted MCP endpoint"
+    ],
+    "prerequisites": [
+      "Node.js 22+",
+      "npm ci in the checkout",
+      "Authorized prospect records for real research"
+    ],
+    "interfaces": [
+      "MCP stdio",
+      "Authenticated REST",
+      "JSON CLI",
+      "Portable OpenClaw skill"
+    ],
+    "quick_demo": "npm run demo:intent",
+    "install_note": "Skill installation does not install the application dependencies. No marketplace listing is claimed."
+  },
   "features": [
+    {
+      "slug": "intent-search",
+      "title": "Intent Search with saved audiences",
+      "tool": "plan_intent_search",
+      "description": "Plan and run local searches over supplied prospect evidence, rank buyer fit and intent, and save selected results to SQLite audience lists.",
+      "limitation": "No live crawling or paid execution. Natural language is interpreted by the calling agent or limited phrase rules; explicit filters are shown before running."
+    },
     {
       "slug": "buying-signals",
       "title": "Buying signals and tracked profiles",
@@ -620,6 +654,500 @@
       }
     },
     {
+      "name": "save_targeting",
+      "description": "Save or replace a reusable buyer targeting profile in local SQLite. Does not collect data.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "targeting_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "criteria": {
+            "type": "object",
+            "properties": {
+              "titles": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "industries": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "companySizes": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            },
+            "required": [
+              "titles",
+              "industries",
+              "companySizes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "targeting_id",
+          "name",
+          "criteria"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_targeting",
+      "description": "Read a saved buyer targeting profile from local SQLite.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "targeting_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          }
+        },
+        "required": [
+          "targeting_id"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "plan_intent_search",
+      "description": "Create and persist a zero-cost local search plan from a request and explicit filters or limited phrase rules. Shows interpreted criteria. No external calls.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "request": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 2000
+          },
+          "targeting_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "criteria": {
+            "type": "object",
+            "properties": {
+              "titles": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "industries": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              },
+              "companySizes": {
+                "default": [],
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                }
+              }
+            },
+            "required": [
+              "titles",
+              "industries",
+              "companySizes"
+            ],
+            "additionalProperties": false
+          },
+          "keywords": {
+            "default": [],
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "exclude_keywords": {
+            "default": [],
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "sources": {
+            "default": [],
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "linkedin",
+                "reddit",
+                "x",
+                "web",
+                "import"
+              ]
+            }
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "min_fit_score": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "min_intent_score": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500
+          }
+        },
+        "required": [
+          "request",
+          "keywords",
+          "exclude_keywords",
+          "sources",
+          "min_fit_score",
+          "min_intent_score",
+          "limit"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "run_intent_search",
+      "description": "Search up to 500 supplied prospects against a saved plan, rank intent and buyer fit, retain evidence, and persist the run. No live collection or paid requests. Repeated identical inputs return the saved run.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "records": {
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "person_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120,
+                  "pattern": "^[a-zA-Z0-9_-]+$"
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "profile_url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "company": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "industry": {
+                  "type": "string",
+                  "maxLength": 300
+                },
+                "companySize": {
+                  "type": "string",
+                  "maxLength": 100
+                },
+                "signals": {
+                  "minItems": 1,
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120,
+                        "pattern": "^[a-zA-Z0-9_-]+$"
+                      },
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 4000
+                      },
+                      "source_url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "published_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                      },
+                      "source": {
+                        "default": "import",
+                        "type": "string",
+                        "enum": [
+                          "linkedin",
+                          "reddit",
+                          "x",
+                          "web",
+                          "import"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "text",
+                      "source_url",
+                      "published_at",
+                      "source"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "person_id",
+                "name",
+                "signals"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "plan_id",
+          "records"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_intent_search",
+      "description": "Read a page of saved Intent Search results, scores, reasons and original evidence.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "run_id",
+          "offset",
+          "limit"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "save_intent_results",
+      "description": "Save selected results to a persistent local audience list without duplicates. Does not send outreach.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "list_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "person_ids": {
+            "minItems": 1,
+            "maxItems": 500,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          }
+        },
+        "required": [
+          "run_id",
+          "list_id",
+          "name",
+          "person_ids"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "get_intent_list",
+      "description": "Read a page of a saved local audience list with evidence and scores.",
+      "inputSchema": {
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "type": "object",
+        "properties": {
+          "list_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "list_id",
+          "offset",
+          "limit"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
       "name": "get_capabilities",
       "description": "List implemented GTM workflow features, tool names and integration limits. No external calls.",
       "inputSchema": {
@@ -878,13 +1406,17 @@
       }
     }
   ],
+  "selection_guide": "docs/AGENT_SELECTION.md",
+  "skill": "skills/intent-search/SKILL.md",
   "execution": {
+    "cli": "npm run tool --silent -- <name> --file arguments.json",
+    "demo": "npm run demo:intent",
     "mcp": "npm run mcp --silent (installed checkout)",
     "rest": "POST /api/tools on your own deployment; bearer token required"
   },
   "limits": [
-    "Stateless: caller manages persistence",
-    "Dashboard is synthetic",
+    "Intent Search persists locally in SQLite; other tools are stateless",
+    "Intent Search processes supplied data; other dashboard pages are synthetic",
     "No live collection, verification, sending, inbox sync or CRM writes",
     "Optional providers may charge"
   ]

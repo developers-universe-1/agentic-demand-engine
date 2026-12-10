@@ -1,0 +1,25 @@
+name: Agent integration feedback
+description: Report a host integration problem or share a reproducible GTM use case.
+title: "[Integration] "
+body:
+  - type: input
+    id: host
+    attributes:
+      label: Agent host and version
+      placeholder: MCP client, shell host, OpenClaw, or HTTP integration
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What should the agent help its human do?
+      description: Use fictitious examples. Do not include prospect data, API tokens, email lists or local database files.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction and expected result
+      description: Include Node version, checkout commit, tool name and sanitized arguments. Mention whether npm run verify:agents passed.
+    validations:
+      required: true

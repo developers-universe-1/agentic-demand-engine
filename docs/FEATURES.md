@@ -1,9 +1,10 @@
 # Open-source GTM feature catalog
 
-Community Demand Engine exposes demand research and outreach planning workflows as MIT-licensed MCP tools and REST operations. No software subscription or paid model is required. The tools process supplied records and return results; your host manages storage.
+Community Demand Engine exposes demand research and outreach planning workflows as MIT-licensed MCP tools and REST operations. No software subscription or paid model is required. Intent Search saves its targeting, plans, runs and audiences in local SQLite. Other tools process supplied records and return stateless results.
 
 | Feature | Tool | Implemented locally | Bring your own integration |
 | --- | --- | --- | --- |
+| Intent Search and saved audiences | `plan_intent_search`, `run_intent_search`, `save_intent_results` | Review filters, rank supplied evidence and buyer fit, and persist selected results | Authorized collection/export before local search |
 | Buying signals and tracked profiles | `find_signals` | Deduplicate and filter supplied posts, follows, funding, hiring, job changes and engagement events; preserve source URLs | Data collection and recurring monitoring |
 | ICP fit and targeting | `score_icp` | Explain scores using title, industry and company-size criteria | Authorized prospect records |
 | Contact checks | `assess_contacts` | Inspect exact-value verification evidence, provider and timestamp; flag missing/conflicting evidence | Email/phone discovery and verification |

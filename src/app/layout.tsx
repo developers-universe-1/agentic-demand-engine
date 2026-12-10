@@ -4,16 +4,16 @@ import { Toaster } from 'sonner'
 
 export const metadata: Metadata = {
   title: 'Community Demand Engine',
-  description: 'Free MIT demand research tools: local ICP scoring, JSON imports, optional Apify dataset reads, MCP and REST APIs.',
+  description: 'Free MIT Intent Search and GTM tools: evidence-backed buyer research, local saved audiences, MCP, REST, JSON CLI and an OpenClaw skill.',
   openGraph: {
     title: 'Community Demand Engine',
-    description: 'Free MIT demand research tools: local ICP scoring, JSON imports, optional Apify dataset reads, MCP and REST APIs.',
+    description: 'Free MIT Intent Search and GTM tools: evidence-backed buyer research, local saved audiences, MCP, REST, JSON CLI and an OpenClaw skill.',
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Community Demand Engine',
-    description: 'Free MIT demand research tools: local ICP scoring, JSON imports, optional Apify dataset reads, MCP and REST APIs.',
+    description: 'Free MIT Intent Search and GTM tools: evidence-backed buyer research, local saved audiences, MCP, REST, JSON CLI and an OpenClaw skill.',
   },
 }
 

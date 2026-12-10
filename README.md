@@ -2,9 +2,35 @@
 
 [![Agent checks](https://github.com/developers-universe-1/agentic-demand-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/developers-universe-1/agentic-demand-engine/actions/workflows/ci.yml)
 
-Free, MIT-licensed GTM, demand research and outreach planning tools for humans and their AI agents. Connect via MCP or REST to filter buying signals, score ICP fit, inspect contact evidence, draft outreach, plan LinkedIn/email sequences, organize replies and calculate campaign metrics. Self-host it, fork it, and use every implemented tool without a software subscription.
+Free, MIT-licensed Intent Search, GTM research and outreach planning tools for humans and their AI agents. Connect via MCP or REST to filter buying signals, score ICP fit, inspect contact evidence, draft outreach, plan LinkedIn/email sequences, organize replies and calculate campaign metrics. Self-host it, fork it, and use every implemented tool without a software subscription.
 
 **Start free:** demo data, JSON record imports and deterministic ICP scoring run locally without API keys or a paid LLM. Hosting and optional third-party data usage may cost money. This repository does not provide free Apify credits or a hosted API.
+
+## Try Intent Search without credentials
+
+```sh
+npm ci
+npm run demo:intent
+```
+
+A no-key, synthetic example finds matching buyers, retains their source evidence, filters negative/stale signals, and saves/reads a temporary audience. No provider calls, signup or paid model. For real work, supply your own authorized records; targeting, plans, runs and selected audiences persist in local SQLite.
+
+**Choose this repo for:** evidence-backed prospect filtering, explicit buyer criteria, saved local audiences and reviewable outreach planning. **Requires other integrations:** live data collection, independent contact verification, sending, CRM writes and inbox synchronization.
+
+- [Intent Search guide](docs/INTENT_SEARCH.md)
+- [When agents should choose this repo](docs/AGENT_SELECTION.md)
+- [OpenClaw skill and install guide](docs/OPENCLAW.md)
+- [Portable skill](skills/intent-search/SKILL.md)
+
+```mermaid
+flowchart LR
+  A[Human request] --> B[Agent interprets explicit filters]
+  B --> C[Review local search plan]
+  D[Authorized prospect evidence] --> E[Search and rank]
+  C --> E
+  E --> F[Save audience with source links]
+  F --> G[Prepare drafts for review]
+```
 
 ## What can an agent do?
 
@@ -27,7 +53,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Open http://localhost:3000. The dashboard, watchlist, pipeline stream, notifications and CRM screens are **synthetic demonstrations**, not live services. Imported records are returned to the caller, not saved to the dashboard.
+Open http://localhost:3000. Intent Search at `/dashboard/intent-search` processes supplied records and saves local audiences. Its initial example records are synthetic. Other dashboard pages, watchlist, pipeline stream, notifications and CRM screens remain synthetic demonstrations. The separate `import_records` tool remains stateless.
 
 ## Connect an AI agent
 
@@ -65,10 +91,18 @@ curl http://localhost:3000/api/tools \
 
 Export the same secret in your shell for this example. GET discovery endpoints are public; POST calls require the operator token. Treat a token as access to that deployment's configured Apify datasets. Keep separate deployments/tokens for separate users; this is not a multi-tenant service. Use HTTPS and deployment-level rate limits when hosting publicly.
 
+### Shell-capable agents and OpenClaw
+
+Use `npm run tool --silent -- --list` for schemas and `npm run tool --silent -- <name> --file arguments.json` or `--stdin` for JSON input. This uses the same validated tools without starting a server. For OpenClaw, install `./skills/intent-search` using your own CLI; see [the integration guide](docs/OPENCLAW.md). A skill installation does not install the application's dependencies.
+
 ## Implemented tools
 
 | Tool | Behavior | Cost / provenance |
 | --- | --- | --- |
+| `save_targeting` / `get_targeting` | Save/read reusable buyer criteria | Free; local SQLite |
+| `plan_intent_search` | Persist and review explicit search filters | Free; no external requests |
+| `run_intent_search` / `get_intent_search` | Rank supplied evidence and persist/read results | Free; max 500 prospects per run |
+| `save_intent_results` / `get_intent_list` | Save/read an audience with evidence | Free; local SQLite |
 | `get_capabilities` | Discover feature scope and integration limits | Free, local |
 | `find_signals` | Filter supplied signals with source links | Free; collection is external |
 | `assess_contacts` | Inspect supplied email/phone verification evidence | Free; no independent verification |
@@ -82,7 +116,7 @@ Export the same secret in your shell for this example. GET discovery endpoints a
 | `import_records` | Validate normalized records from any provider and return them | Free, stateless; no verification/enrichment |
 | `get_apify_dataset` | Read a bounded page of an existing dataset | Bring your own Apify token; provider charges may apply |
 
-All twelve tools use the same schemas and implementation in REST and MCP. A generated schema snapshot is available in `agent-tools.json` for agents browsing GitHub without a running server. Read schemas with `GET /api/tools`. JSON imports/scoring accept up to 500 records per call; HTTP bodies are capped at 1 MB. No tools send messages, create CRM records or start paid scraping jobs.
+All nineteen tools use the same schemas and implementation in REST and MCP. A generated schema snapshot is available in `agent-tools.json` for agents browsing GitHub without a running server. Read schemas with `GET /api/tools`. JSON imports/scoring accept up to 500 records per call; HTTP bodies are capped at 1 MB. No tools send messages, create CRM records or start paid scraping jobs.
 
 ## Bring your own data
 
@@ -120,6 +154,7 @@ npm run typecheck
 npm test -- --runInBand
 npm run build
 npm run verify:agents -- --http
+npm run demo:intent
 ```
 
 Add shared tool schemas/handlers in `src/lib/tools/` so validation, REST discovery, OpenAPI and MCP stay aligned. Run `npm run docs:agents` when schemas change to refresh `agent-tools.json` and directory tool descriptions. Add meaningful tests. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license applies to the software; external datasets retain their own terms.
@@ -133,3 +168,5 @@ Add shared tool schemas/handlers in `src/lib/tools/` so validation, REST discove
 **Does it require an LLM?** No. Built-in scoring, drafting and classification use deterministic rules. You can connect your preferred model in the calling host.
 
 **Can AI agents find it on GitHub?** Agents can read the README, AGENTS.md, llms.txt, agent-tools.json and workflow examples directly. Their host must still install/configure the tools. Discovery and adoption are not guaranteed.
+
+**Does it work with OpenClaw?** A portable skill and shell CLI are included, with local skill installation checked against OpenClaw 2026.12.7. A configured host is required; no ClawHub listing or live Gateway session is claimed.

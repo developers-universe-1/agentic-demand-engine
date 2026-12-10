@@ -14,6 +14,7 @@ npm run lint
 npm test -- --runInBand
 npm run build
 npm run verify:agents -- --http
+npm run demo:intent
 ```
 
 Node.js 22+ is required. A clean clone does not need API keys or an .env file for this verification. `npm ci` checks that the public lockfile is reproducible. CI runs the same install and agent checks on pushes and pull requests.
@@ -21,11 +22,11 @@ Node.js 22+ is required. A clean clone does not need API keys or an .env file fo
 ## What the agent check proves
 
 - Starts a real MCP SDK client using the README's `npm --prefix /absolute/checkout run mcp --silent` command from outside the checkout.
-- Completes initialization, lists twelve tools and checks discovery against the committed agent-tools.json snapshot.
+- Completes initialization, lists nineteen tools and checks discovery against the committed agent-tools.json snapshot.
 - Invokes every local tool and asserts useful output: demo provenance, imported records, scoring, filtered signal evidence, unknown contact status, an unsent draft, an unscheduled sequence, opt-out suppression and campaign metrics.
 - Checks invalid input and the missing Apify credential path.
 - Reads a fixture dataset through the Apify tool in a separate test process with an explicit test-only fetch preload. No live API request, paid Actor or real provider credential is used.
-- With `--http`, starts production servers from the build, checks all twelve OpenAPI schemas and discovery files, rejects unauthenticated requests, and exercises the same tool calls over authenticated HTTP.
+- With `--http`, starts the production standalone build (including the native SQLite dependency), checks all nineteen OpenAPI schemas and discovery files, rejects unauthenticated requests, and exercises the same tool calls over authenticated HTTP.
 
 Run `npm run verify:agents` for MCP-only checks; add `-- --http` after building for both interfaces.
 
@@ -42,3 +43,5 @@ Public raw GitHub files can be fetched without authentication. This does not gua
 - [GitHub CI workflow and latest runs](https://github.com/developers-universe-1/agentic-demand-engine/actions/workflows/ci.yml)
 - [Raw agent guide](https://raw.githubusercontent.com/developers-universe-1/agentic-demand-engine/main/llms.txt)
 - [Raw tool schemas](https://raw.githubusercontent.com/developers-universe-1/agentic-demand-engine/main/agent-tools.json)
+
+The integration test also writes/retrieves targeting, creates a plan, runs a search, reads saved results and writes/reads an audience over both transports in a temporary data directory. Unit tests check SQLite reconnection, retry behavior, data validation and evidence filters. The demo exercises the CLI workflow without credentials. OpenClaw validation scope is documented separately in OPENCLAW.md.

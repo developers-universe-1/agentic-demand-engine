@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "developers-universe-1/mcp-demand-engine",
   "version": "1.1.0",
-  "description": "Free MIT local ICP scoring, JSON imports and optional Apify dataset reads.",
+  "description": "Free MIT Intent Search, local saved audiences and GTM tools for AI agents.",
   "homepage": "https://github.com/developers-universe-1/agentic-demand-engine",
   "repository": {
     "type": "git",
@@ -43,6 +43,34 @@
     {
       "name": "campaign_analytics",
       "description": "Compute recipient-based response, positive-reply, bounce and meeting rates from supplied campaign/sender/offer/channel events. No external tracking."
+    },
+    {
+      "name": "save_targeting",
+      "description": "Save or replace a reusable buyer targeting profile in local SQLite. Does not collect data."
+    },
+    {
+      "name": "get_targeting",
+      "description": "Read a saved buyer targeting profile from local SQLite."
+    },
+    {
+      "name": "plan_intent_search",
+      "description": "Create and persist a zero-cost local search plan from a request and explicit filters or limited phrase rules. Shows interpreted criteria. No external calls."
+    },
+    {
+      "name": "run_intent_search",
+      "description": "Search up to 500 supplied prospects against a saved plan, rank intent and buyer fit, retain evidence, and persist the run. No live collection or paid requests. Repeated identical inputs return the saved run."
+    },
+    {
+      "name": "get_intent_search",
+      "description": "Read a page of saved Intent Search results, scores, reasons and original evidence."
+    },
+    {
+      "name": "save_intent_results",
+      "description": "Save selected results to a persistent local audience list without duplicates. Does not send outreach."
+    },
+    {
+      "name": "get_intent_list",
+      "description": "Read a page of a saved local audience list with evidence and scores."
     },
     {
       "name": "get_capabilities",

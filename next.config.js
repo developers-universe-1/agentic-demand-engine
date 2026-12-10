@@ -1,9 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
-  experimental: {
-    typedRoutes: false,
-  },
+  serverExternalPackages: ['better-sqlite3'],
+  typedRoutes: false,
 }
 
 module.exports = nextConfig

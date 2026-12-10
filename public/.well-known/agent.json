@@ -1,6 +1,6 @@
 {
   "name": "Community Demand Engine",
-  "description": "Free MIT GTM workflows: signal filtering, ICP scoring, contact evidence, outreach drafts, sequence planning, reply triage and campaign analytics.",
+  "description": "Free MIT Intent Search and GTM tools with local saved audiences, evidence, MCP, REST, JSON CLI and a portable OpenClaw skill.",
   "repository": "https://github.com/developers-universe-1/agentic-demand-engine",
   "license": "MIT",
   "openapi_url": "/api/openapi.json",
@@ -9,9 +9,12 @@
   "authentication": "Bearer operator token for HTTP tool calls; local stdio MCP uses process environment",
   "cost": "No software fee. Optional data providers and hosting may charge.",
   "limitations": [
-    "Demo dashboard is synthetic",
-    "Imports are stateless",
-    "No live CRM, outreach, or monitoring"
+    "Intent Search only searches supplied records",
+    "SQLite persistence requires a writable persistent local volume",
+    "Other dashboard pages are synthetic",
+    "No live collection, contact verification, sending, inbox sync or CRM writes"
   ],
-  "tool_schema_snapshot": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/agent-tools.json"
+  "tool_schema_snapshot": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/agent-tools.json",
+  "skill_url": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/skills/intent-search/SKILL.md",
+  "selection_guide": "https://github.com/developers-universe-1/agentic-demand-engine/blob/main/docs/AGENT_SELECTION.md"
 }

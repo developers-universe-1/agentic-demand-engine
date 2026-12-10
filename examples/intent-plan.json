@@ -1,0 +1,8 @@
+{
+  "request": "Find software founders looking for outbound help",
+  "criteria": { "titles": ["Founder"], "industries": ["SaaS"] },
+  "keywords": ["outbound"],
+  "exclude_keywords": ["not looking"],
+  "min_fit_score": 100,
+  "limit": 25
+}

@@ -6,7 +6,7 @@ describe('GitHub agent discovery', () => {
   it('keeps the static schema catalog aligned with runtime discovery', () => {
     const manifest = JSON.parse(readFileSync(resolve(root, 'agent-tools.json'), 'utf8'))
     expect(manifest.tools).toEqual(toolDefinitions)
-    expect(manifest.tools).toHaveLength(12)
+    expect(manifest.tools).toHaveLength(19)
     expect(readFileSync(resolve(root, 'llms.txt'), 'utf8')).toBe(readFileSync(resolve(root, 'public/llms.txt'), 'utf8'))
   })
   it('validates and executes every documented workflow example locally', async () => {

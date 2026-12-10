@@ -1,4 +1,6 @@
-import { features } from '../features'
+import { intentSchemas, type IntentTool } from '../intent/schemas'
+import { executeIntent, intentDescriptions, intentMutations } from '../intent/engine'
+import { features, agentSelection } from '../features'
 import { z } from 'zod'
 import { workflowSchemas, workflowDescriptions, executeWorkflow, type WorkflowName } from './workflows'
 import { mockLeads, mockWatchlist } from '../demo'
@@ -17,6 +19,7 @@ const criteria = z.object({
 
 export const schemas = {
   ...workflowSchemas,
+  ...intentSchemas,
   get_capabilities: z.object({}).strict(),
   get_lead_feed: z.object({}).strict(),
   get_watchlist: z.object({}).strict(),
@@ -27,6 +30,7 @@ export const schemas = {
 export type ToolName = keyof typeof schemas
 const descriptions: Record<ToolName, string> = {
   ...workflowDescriptions,
+  ...intentDescriptions,
   get_capabilities: 'List implemented GTM workflow features, tool names and integration limits. No external calls.',
   get_lead_feed: 'Read the synthetic demo lead feed. No live monitoring or verified contacts.',
   get_watchlist: 'Read the synthetic demo watchlist. Does not start monitoring.',
@@ -36,15 +40,16 @@ const descriptions: Record<ToolName, string> = {
 }
 export const toolDefinitions = Object.entries(schemas).map(([name, schema]) => ({
   name, description: descriptions[name as ToolName], inputSchema: z.toJSONSchema(schema),
-  annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: name === 'get_apify_dataset' },
+  annotations: { readOnlyHint: !intentMutations.has(name), destructiveHint: false, idempotentHint: name !== 'plan_intent_search', openWorldHint: name === 'get_apify_dataset' },
 }))
 
 export async function executeTool(name: string, input: unknown) {
   if (!Object.hasOwn(schemas, name)) throw new Error('Unknown tool')
+  if (Object.hasOwn(intentSchemas, name)) return executeIntent(name as IntentTool, input)
   if (Object.hasOwn(workflowSchemas, name)) return executeWorkflow(name as WorkflowName, input)
   const args = schemas[name as ToolName].parse(input)
   switch (name) {
-    case 'get_capabilities': return { license: 'MIT', features, software_fee: 0, persistence: 'caller managed', provider_costs: 'optional; billed by provider' }
+    case 'get_capabilities': return { license: 'MIT', features, selection: agentSelection, software_fee: 0, persistence: 'Intent Search stores targeting, plans, runs and lists in local SQLite; other tools are stateless', provider_costs: 'optional; billed by provider' }
     case 'get_lead_feed': return { mode: 'demo', synthetic: true, leads: mockLeads }
     case 'get_watchlist': return { mode: 'demo', synthetic: true, watchlist: mockWatchlist }
     case 'import_records': {

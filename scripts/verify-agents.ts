@@ -1,17 +1,19 @@
 import assert from 'node:assert/strict'
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, execFileSync, type ChildProcess } from 'node:child_process'
 import { once } from 'node:events'
 import { createServer } from 'node:net'
-import { readFileSync } from 'node:fs'
+import { readFileSync, mkdtempSync, rmSync, cpSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 
 const root = process.cwd()
+const testDirectory = mkdtempSync(resolve(tmpdir(), 'demand-agent-check-'))
 const signal = { id: 'signal-1', person_id: 'person-1', type: 'hiring', text: 'Hiring sales engineers', occurred_at: '2026-12-10T12:00:00Z', source_url: 'https://example.org/posts/1' }
 type Sample = { name: string; arguments: Record<string, unknown>; check: (result: any) => void }
 const samples: Sample[] = [
-  { name: 'get_capabilities', arguments: {}, check: data => assert.equal(data.features.length, 6) },
+  { name: 'get_capabilities', arguments: {}, check: data => assert.equal(data.features.length, 7) },
   { name: 'get_lead_feed', arguments: {}, check: data => { assert.equal(data.synthetic, true); assert.ok(data.leads.length) } },
   { name: 'get_watchlist', arguments: {}, check: data => { assert.equal(data.synthetic, true); assert.ok(data.watchlist.length) } },
   { name: 'import_records', arguments: { provider: 'fixture', records: [{ name: 'Example', title: 'CTO' }] }, check: data => { assert.equal(data.persisted, false); assert.equal(data.records[0].title, 'CTO') } },
@@ -25,11 +27,13 @@ const samples: Sample[] = [
 ]
 const providerCall = { name: 'get_apify_dataset', arguments: { dataset_id: 'fixture-dataset', limit: 1 } }
 const manifest = JSON.parse(readFileSync(resolve(root, 'agent-tools.json'), 'utf8'))
-const expectedNames = [...samples.map(item => item.name), providerCall.name].sort()
+const intentNames = ['save_targeting', 'get_targeting', 'plan_intent_search', 'run_intent_search', 'get_intent_search', 'save_intent_results', 'get_intent_list']
+const expectedNames = [...samples.map(item => item.name), providerCall.name, ...intentNames].sort()
 assert.deepEqual(manifest.tools.map((tool: { name: string }) => tool.name).sort(), expectedNames)
 
 function environment(fixture = false): Record<string, string> & { NODE_ENV: 'production' } {
   const env = Object.fromEntries(Object.entries(process.env).filter((entry): entry is [string, string] => entry[1] !== undefined))
+  env.DEMAND_DATA_DIR = testDirectory
   env.APIFY_API_TOKEN = fixture ? 'fixture-token' : ''
   env.DEMAND_API_TOKEN = 'local-verification-token'
   if (fixture) {
@@ -37,6 +41,18 @@ function environment(fixture = false): Record<string, string> & { NODE_ENV: 'pro
     env.NODE_OPTIONS = `${env.NODE_OPTIONS ?? ''} --require ${JSON.stringify(resolve(root, 'scripts/fixtures/apify.cjs'))}`
   }
   return { ...env, NODE_ENV: 'production' }
+}
+
+async function verifyIntent(call: (name: string, args: Record<string, unknown>) => Promise<any>) {
+  await call('save_targeting', { targeting_id: 'smoke', name: 'Founders', criteria: { titles: ['Founder'] } })
+  assert.equal((await call('get_targeting', { targeting_id: 'smoke' })).criteria.titles[0], 'Founder')
+  const plan = await call('plan_intent_search', { request: 'Find founders looking for outbound help', targeting_id: 'smoke', keywords: ['outbound'], min_fit_score: 100 })
+  assert.equal(plan.max_cost, 0)
+  const run = await call('run_intent_search', { plan_id: plan.plan_id, records: [{ person_id: 'p-intent', name: 'Example Founder', title: 'Founder', signals: [{ id: 'e-intent', text: 'Looking for outbound help', published_at: new Date(Date.now() - 86400000).toISOString(), source_url: 'https://example.org/post' }] }] })
+  assert.equal(run.results.length, 1)
+  assert.equal((await call('get_intent_search', { run_id: run.run_id })).results[0].fit_score, 100)
+  assert.equal((await call('save_intent_results', { run_id: run.run_id, list_id: 'smoke-list', name: 'Smoke audience', person_ids: ['p-intent'] })).outreach_sent, false)
+  assert.equal((await call('get_intent_list', { list_id: 'smoke-list' })).total, 1)
 }
 
 async function verifyMcp(fixture = false) {
@@ -59,6 +75,11 @@ async function verifyMcp(fixture = false) {
         assert.ok(!result.isError, sample.name)
         sample.check(JSON.parse((result.content as { text: string }[])[0].text))
       }
+      await verifyIntent(async (name, args) => {
+        const result = await client.callTool({ name, arguments: args })
+        assert.ok(!result.isError, name)
+        return JSON.parse((result.content as { text: string }[])[0].text)
+      })
       const provider = await client.callTool(providerCall)
       assert.equal(provider.isError, true)
       assert.match((provider.content as { text: string }[])[0].text, /APIFY_API_TOKEN/)
@@ -66,7 +87,7 @@ async function verifyMcp(fixture = false) {
       assert.equal(invalid.isError, true)
     }
   } finally { await client.close() }
-  console.log(fixture ? 'MCP: Apify success path passed with test-only provider fixture (no live API call)' : 'MCP: all 11 local tools, 12-tool discovery, missing provider credentials and invalid inputs passed')
+  console.log(fixture ? 'MCP: Apify success path passed with test-only provider fixture (no live API call)' : 'MCP: all 18 local tools, 19-tool discovery, missing provider credentials and invalid inputs passed')
 }
 
 async function availablePort() {
@@ -89,7 +110,9 @@ async function stop(child: ChildProcess) {
 }
 async function verifyHttp(fixture = false) {
   const port = await availablePort()
-  const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', String(port)], { cwd: root, env: environment(fixture), stdio: ['ignore', 'pipe', 'pipe'] })
+  cpSync(resolve(root, 'public'), resolve(root, '.next/standalone/public'), { recursive: true })
+  cpSync(resolve(root, '.next/static'), resolve(root, '.next/standalone/.next/static'), { recursive: true })
+  const child = spawn(process.execPath, ['.next/standalone/server.js'], { cwd: root, env: { ...environment(fixture), PORT: String(port), HOSTNAME: '127.0.0.1' }, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   child.stdout?.on('data', chunk => { output = (output + chunk).slice(-4000) })
   child.stderr?.on('data', chunk => { output = (output + chunk).slice(-4000) })
@@ -119,19 +142,36 @@ async function verifyHttp(fixture = false) {
         assert.equal(response.status, 200, sample.name)
         sample.check((await response.json()).result)
       }
+      await verifyIntent(async (name, args) => {
+        const response = await post({ name, arguments: args })
+        assert.equal(response.status, 200, name)
+        return (await response.json()).result
+      })
       assert.equal((await post({ name: 'score_icp', arguments: {} })).status, 400)
       const provider = await post(providerCall)
       assert.equal(provider.status, 400)
       assert.match((await provider.json()).error, /APIFY_API_TOKEN/)
     }
   } finally { await stop(child) }
-  console.log(fixture ? 'HTTP: Apify fixture success path passed (no live API call)' : 'HTTP: all 11 local tools, discovery/OpenAPI, agent files, auth and validation passed')
+  console.log(fixture ? 'HTTP: Apify fixture success path passed (no live API call)' : 'HTTP: all 18 local tools, discovery/OpenAPI, agent files, auth and validation passed')
+}
+
+function verifyCli() {
+  const execute = (args: string[], input?: string) => JSON.parse(execFileSync('npm', ['--prefix', root, 'run', 'tool', '--silent', '--', ...args], { cwd: resolve(root, '..'), env: environment(), encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] }))
+  assert.equal(execute(['--list']).tools.length, expectedNames.length)
+  assert.equal(execute(['plan_intent_search', '--stdin'], JSON.stringify({ request: 'Find outbound help requests', keywords: ['outbound'] })).result.max_cost, 0)
+  const demo = JSON.parse(execFileSync('npm', ['--prefix', root, 'run', 'demo:intent', '--silent'], { cwd: resolve(root, '..'), env: environment(), encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }))
+  assert.equal(demo.synthetic, true)
+  assert.equal(demo.run.matched, 1)
+  assert.equal(demo.audience.total, 1)
+  console.log('CLI: schema discovery, stdin plan creation and no-key synthetic demo passed from outside checkout')
 }
 
 async function main() {
+  verifyCli()
   await verifyMcp()
   await verifyMcp(true)
   if (process.argv.includes('--http')) { await verifyHttp(); await verifyHttp(true) }
-  console.log('Verified all 12 tools. Apify success is mocked; live access still requires an operator account/token.')
+  console.log('Verified all 19 tools. Apify success is mocked; live access still requires an operator account/token.')
 }
-main().catch(error => { console.error(error); process.exitCode = 1 })
+main().catch(error => { console.error(error); process.exitCode = 1 }).finally(() => rmSync(testDirectory, { recursive: true, force: true }))

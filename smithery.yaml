@@ -1,6 +1,6 @@
 name: mcp-demand-engine
 version: 1.1.0
-description: Free MIT local ICP scoring, JSON imports, demos and optional Apify dataset reads.
+description: Free MIT Intent Search, local saved audiences, ICP scoring and GTM tools.
 homepage: https://github.com/developers-universe-1/agentic-demand-engine
 license: MIT
 transport:

@@ -4,11 +4,11 @@ The repository contains a search-oriented README, a feature catalog, JSON exampl
 
 GitHub About description:
 
-> Free MIT GTM tools for AI agents: buying signals, ICP scoring, contact evidence, outreach drafts, LinkedIn/email plans, reply triage and campaign analytics. MCP + REST.
+> Free MIT Intent Search and GTM tools for AI agents. Evidence-backed prospect research, saved local audiences, MCP, REST, JSON CLI and a portable OpenClaw skill.
 
 Relevant GitHub topics (20 or fewer):
 
-`ai-agents`, `mcp`, `model-context-protocol`, `gtm`, `outreach`, `demand-generation`, `lead-generation`, `icp-scoring`, `buying-signals`, `sales-automation`, `campaign-analytics`, `apify`, `typescript`, `open-source`
+`ai-agents`, `mcp`, `model-context-protocol`, `gtm`, `outreach`, `demand-generation`, `lead-generation`, `icp-scoring`, `buying-signals`, `sales-automation`, `campaign-analytics`, `apify`, `typescript`, `open-source`, `intent-search`, `openclaw`, `agent-skills`
 
 The About description and relevant topics are configured on the public repository. Do not use a company homepage or claim a hosted product exists. Use the repository URL until a separate public deployment exists.
 

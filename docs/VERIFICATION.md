@@ -36,7 +36,7 @@ Run `npm run verify:agents` for MCP-only checks; add `-- --http` after building 
 
 An operator must supply APIFY_API_TOKEN and an authorized existing dataset to verify their actual provider access, permissions, billing and record mapping. The fixture proves the adapter contract; it does not prove a specific provider account works.
 
-Actual client installations in Claude Desktop, Cursor, Grok or other products may need host-specific settings and executable paths. The SDK transport and documented generic npm configuration are tested; every product/version is not.
+Actual client installations in different agent products may need host-specific settings and executable paths. The SDK transport and documented generic npm configuration are tested; every product/version is not.
 
 Public raw GitHub files can be fetched without authentication. This does not guarantee search indexing, recommendations, registry placement, citations or adoption. Collection beyond registered JSON/RSS feeds, external verification, sending, inbox sync, notifications and CRM writes remain separate integrations.
 

@@ -46,7 +46,7 @@ export class McpDemandEngine implements INodeType {
 					{
 						name: 'Enrich Contact',
 						value: 'enrichContact',
-						action: 'Enrich contact with Apollo/Clearbit',
+						action: 'Enrich contact with your configured provider',
 					},
 					{
 						name: 'Route to CRM',
@@ -88,10 +88,10 @@ export class McpDemandEngine implements INodeType {
 				name: 'crm',
 				type: 'options',
 				options: [
-					{ name: 'Salesforce', value: 'salesforce' },
-					{ name: 'HubSpot', value: 'hubspot' },
+					{ name: 'CRM option A', value: 'crm_a' },
+					{ name: 'CRM option B', value: 'crm_b' },
 				],
-				default: 'salesforce',
+				default: 'crm_a',
 				displayOptions: {
 					show: {
 						operation: ['routeToCrm'],

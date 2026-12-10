@@ -23,7 +23,7 @@ interface WebhookConfig {
   id: string
   name: string
   url: string
-  type: 'slack' | 'generic'
+  type: 'channel' | 'generic'
   active: boolean
 }
 
@@ -48,21 +48,21 @@ const initialWebhooks: WebhookConfig[] = [
   {
     id: 'wh-1',
     name: '#sales-alerts',
-    url: 'https://hooks.slack.example/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX',
-    type: 'slack',
+    url: 'https://hooks.example.org/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX',
+    type: 'channel',
     active: true,
   },
   {
     id: 'wh-2',
     name: '#product-high-intent',
-    url: 'https://hooks.slack.example/T00000000/B00000000/YYYYYYYYYYYYYYYYYYYYYYYY',
-    type: 'slack',
+    url: 'https://hooks.example.org/T00000000/B00000000/YYYYYYYYYYYYYYYYYYYYYYYY',
+    type: 'channel',
     active: true,
   },
   {
     id: 'wh-3',
-    name: 'Zapier Catch Hook',
-    url: 'https://hooks.zapier.com/hooks/catch/123456/abcdef/',
+    name: 'Example Automation Hook',
+    url: 'https://hooks.example.org/automation/demo',
     type: 'generic',
     active: false,
   },
@@ -103,7 +103,7 @@ const initialHistory: NotificationHistory[] = [
   {
     id: 'hist-1',
     rule: 'High ICP Alert',
-    message: 'Ryan Torres (Kinetic AI) scored 96 — Founder & CEO in AI / ML',
+    message: 'Ryan Torres (Example Organization 5) scored 96 — Founder & CEO in AI / ML',
     channel: '#sales-alerts',
     status: 'delivered',
     timestamp: '2026-05-26T13:12:00Z',
@@ -111,7 +111,7 @@ const initialHistory: NotificationHistory[] = [
   {
     id: 'hist-2',
     rule: 'High ICP Alert',
-    message: 'Alexandra Chen (Stripe) scored 94 — VP of Engineering in Fintech',
+    message: 'Alexandra Chen (Example Organization 1) scored 94 — VP of Engineering in Fintech',
     channel: '#sales-alerts',
     status: 'delivered',
     timestamp: '2026-05-27T14:35:00Z',
@@ -119,7 +119,7 @@ const initialHistory: NotificationHistory[] = [
   {
     id: 'hist-3',
     rule: 'C-Level Engaged',
-    message: 'Sarah Johnson (Plaid) commented on Sam Altman thread — CTO in Fintech',
+    message: 'Sarah Johnson (Example Organization 8) commented on Example Creator B thread — CTO in Fintech',
     channel: '#sales-alerts',
     status: 'delivered',
     timestamp: '2026-05-24T10:18:00Z',
@@ -127,7 +127,7 @@ const initialHistory: NotificationHistory[] = [
   {
     id: 'hist-4',
     rule: 'Product Team Signals',
-    message: 'Emily Park (Linear) viewed your profile — Senior Product Manager in SaaS',
+    message: 'Emily Park (Example Organization 6) viewed your profile — Senior Product Manager in SaaS',
     channel: '#product-high-intent',
     status: 'failed',
     timestamp: '2026-05-25T09:00:00Z',
@@ -135,7 +135,7 @@ const initialHistory: NotificationHistory[] = [
   {
     id: 'hist-5',
     rule: 'High ICP Alert',
-    message: 'Priya Sharma (Vercel) scored 91 — CTO in DevTools',
+    message: 'Priya Sharma (Example Organization 3) scored 91 — CTO in DevTools',
     channel: '#sales-alerts',
     status: 'pending',
     timestamp: '2026-05-27T09:47:00Z',
@@ -159,7 +159,7 @@ export default function NotificationsPage() {
   const [history] = useState<NotificationHistory[]>(initialHistory)
   const [showAddWebhook, setShowAddWebhook] = useState(false)
   const [showAddRule, setShowAddRule] = useState(false)
-  const [newWebhook, setNewWebhook] = useState({ name: '', url: '', type: 'slack' as 'slack' | 'generic' })
+  const [newWebhook, setNewWebhook] = useState({ name: '', url: '', type: 'channel' as 'channel' | 'generic' })
   const [newRule, setNewRule] = useState({ name: '', condition: '', channel: '' })
   const [expandedHistory, setExpandedHistory] = useState(true)
 
@@ -169,7 +169,7 @@ export default function NotificationsPage() {
       ...webhooks,
       { id: `wh-${Date.now()}`, ...newWebhook, active: true },
     ])
-    setNewWebhook({ name: '', url: '', type: 'slack' })
+    setNewWebhook({ name: '', url: '', type: 'channel' })
     setShowAddWebhook(false)
   }
 
@@ -196,7 +196,7 @@ export default function NotificationsPage() {
           Notifications
         </h1>
         <p className="text-zinc-400 text-sm mt-1">
-          Configure Slack webhooks, alert rules, and review delivery history.
+          Configure example channel webhooks, alert rules, and review delivery history.
         </p>
       </div>
 
@@ -244,10 +244,10 @@ export default function NotificationsPage() {
                   />
                   <select
                     value={newWebhook.type}
-                    onChange={e => setNewWebhook({ ...newWebhook, type: e.target.value as 'slack' | 'generic' })}
+                    onChange={e => setNewWebhook({ ...newWebhook, type: e.target.value as 'channel' | 'generic' })}
                     className="bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-100 focus:outline-none focus:border-brand-500"
                   >
-                    <option value="slack">Slack</option>
+                    <option value="channel">Example channel</option>
                     <option value="generic">Generic</option>
                   </select>
                 </div>
@@ -279,7 +279,7 @@ export default function NotificationsPage() {
               className="flex items-center justify-between bg-zinc-800/30 border border-zinc-800 rounded-lg px-4 py-3"
             >
               <div className="flex items-center gap-3">
-                {w.type === 'slack' ? (
+                {w.type === 'channel' ? (
                   <MessageSquare className="w-4 h-4 text-sky-400" />
                 ) : (
                   <Webhook className="w-4 h-4 text-amber-400" />

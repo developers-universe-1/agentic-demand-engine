@@ -52,16 +52,16 @@ export interface LeadProgress {
 export async function* scanPipelineStream(): AsyncGenerator<LeadProgress> {
   logger.info('scorer', 'Starting lead scan stream')
 
-  yield { stage: 'watch', message: 'Scanning 4 watched LinkedIn profiles', progress: 15 }
+  yield { stage: 'watch', message: 'Loading 4 synthetic watched profiles', progress: 15 }
   await delay(400)
 
-  yield { stage: 'watch', message: 'Indexed 1,247 public engagements', progress: 35, data: { watchlist: mockWatchlist } }
+  yield { stage: 'watch', message: 'Loading synthetic engagement examples', progress: 35, data: { watchlist: mockWatchlist } }
   await delay(400)
 
   yield { stage: 'score', message: 'Scoring engagers against ICP criteria', progress: 55, data: { leads: mockLeads } }
   await delay(500)
 
-  yield { stage: 'enrich', message: 'Enriching high-fit leads via Apollo + Clearbit', progress: 80, data: { leads: mockLeads } }
+  yield { stage: 'enrich', message: 'Loading synthetic contact details', progress: 80, data: { leads: mockLeads } }
   await delay(400)
 
   const feed = await getLeadFeed()

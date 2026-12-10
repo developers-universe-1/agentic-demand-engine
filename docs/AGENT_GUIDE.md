@@ -11,7 +11,7 @@ Suggested human request:
 5. Return scores, matching rules, missing fields and source attribution. Fit scores do not verify contact information or imply buying intent.
 6. Export results through the calling host. CRM delivery, outreach, notifications, scheduled monitoring and live contact enrichment need separate adapters and human authorization.
 
-For Grok or any function-calling model, the host must implement HTTP calls or MCP connectivity and supply credentials outside model context. Register `/api/openapi.json` with compatible hosts. The HTTP endpoint is a REST API, not a remote MCP transport. `.well-known/agent.json` is a project discovery convention, not a guarantee that a platform will crawl it.
+For any function-calling model, the host must implement HTTP calls or MCP connectivity and supply credentials outside model context. Register `/api/openapi.json` with compatible hosts. The HTTP endpoint is a REST API, not a remote MCP transport. `.well-known/agent.json` is a project discovery convention, not a guarantee that a platform will crawl it.
 
 ## Complete GTM tool suite
 

@@ -24,7 +24,7 @@ export default function Sidebar() {
       <div className="p-6 border-b border-zinc-800">
         <Link href="/" className="flex items-center gap-2">
           <Radar className="w-6 h-6 text-brand-500" />
-          <span className="font-bold text-lg tracking-tight">LeadFinder</span>
+          <span className="font-bold text-lg tracking-tight">Community Demand Engine</span>
         </Link>
         <p className="text-xs text-zinc-500 mt-1">Open-source lead intelligence</p>
       </div>

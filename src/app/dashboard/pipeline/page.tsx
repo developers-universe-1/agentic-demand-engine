@@ -5,8 +5,8 @@ import { Database, ArrowRight, CheckCircle, AlertCircle, RefreshCw, Zap, Users, 
 
 const sources = [
   { name: 'LinkedIn', icon: Globe, records: 2840, status: 'syncing', lastSync: '2 min ago', matchRate: 94 },
-  { name: 'Apollo', icon: Users, records: 1520, status: 'synced', lastSync: '15 min ago', matchRate: 91 },
-  { name: 'Clearbit', icon: Zap, records: 980, status: 'synced', lastSync: '1 hr ago', matchRate: 88 },
+  { name: 'Example provider A', icon: Users, records: 1520, status: 'synced', lastSync: '15 min ago', matchRate: 91 },
+  { name: 'Example provider B', icon: Zap, records: 980, status: 'synced', lastSync: '1 hr ago', matchRate: 88 },
   { name: 'CSV Upload', icon: FileText, records: 340, status: 'queued', lastSync: '—', matchRate: 0 },
 ]
 

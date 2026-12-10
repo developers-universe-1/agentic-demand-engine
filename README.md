@@ -6,6 +6,12 @@ Free, MIT-licensed Intent Search, recurring Intent Monitor, Profile Tracking, GT
 
 **Start free:** demo data, JSON record imports and deterministic ICP scoring run locally without API keys or a paid LLM. Hosting and optional third-party data usage may cost money. This repository does not provide free Apify credits or a hosted API.
 
+## Open-source access
+
+Every implemented feature is included under the [MIT License](LICENSE): source code, dashboard, workers, adapters, tests and agent skills. You can inspect, modify, self-host and redistribute the software, including commercially, with the required license notice. There is no premium feature unlock or purchased license key. Dependencies and external data/services retain their own licenses and terms.
+
+See the [open-source scope and source map](docs/OPEN_SOURCE.md) for all 40 tools, their implementation files and the difference between free local software and optional provider costs. This does not imply full feature parity with other sales platforms.
+
 ## Try profile engagement tracking without credentials
 
 ```sh
@@ -120,12 +126,18 @@ Export the same secret in your shell for this example. GET discovery endpoints a
 
 ### Shell-capable agents and OpenClaw
 
-Use `npm run tool --silent -- --list` for schemas and `npm run tool --silent -- <name> --file arguments.json` or `--stdin` for JSON input. This uses the same validated tools without starting a server. For OpenClaw, install `./skills/intent-search` or `./skills/intent-monitor` using your own CLI; see [the integration guide](docs/OPENCLAW.md). A skill installation does not install the application's dependencies.
+Use `npm run tool --silent -- --list` for schemas and `npm run tool --silent -- <name> --file arguments.json` or `--stdin` for JSON input. This uses the same validated tools without starting a server. For OpenClaw, install `./skills/intent-search`, `./skills/intent-monitor` or `./skills/profile-tracking` using your own CLI; see [the integration guide](docs/OPENCLAW.md). A skill installation does not install the application's dependencies.
 
 ## Implemented tools
 
 | Tool | Behavior | Cost / provenance |
 | --- | --- | --- |
+| `suggest_profiles` | Rank supplied profile candidates by topics and timestamped samples | Free; no live profile discovery |
+| `create_profile_tracker` / `update_profile_tracker` | Save and revise explicit profile tracking settings | Free; local SQLite; created/edited trackers are paused |
+| `list_profile_trackers` / `get_profile_tracker` | Inspect settings, schedules, source health and history | Free; local state |
+| `pause_profile_tracker` / `resume_profile_tracker` | Control tracker eligibility | Separate operator-run worker for recurring checks |
+| `sync_profile_tracker_once` / `backfill_profile_tracker` | Reconcile normalized post/reaction/comment snapshots, including edits/removals | Free software; bring authorized data; bounded backfill |
+| `get_profile_engagers` / `draft_engagement_outreach` | Inspect fit/evidence and create a correctly attributed unsent draft | Free local rules/template; human review required |
 | `preview_intent_monitor` / `create_intent_monitor` | Review and save a paused monitor | Free; local configuration |
 | `update_intent_monitor` / `list_intent_monitors` / `get_intent_monitor` | Version rules, inspect schedules and source health | Free; local SQLite |
 | `pause_intent_monitor` / `resume_intent_monitor` | Control worker eligibility | Separate operator-run worker required |
@@ -188,6 +200,7 @@ npm run build
 npm run verify:agents -- --http
 npm run demo:intent
 npm run demo:monitor
+npm run demo:profiles
 ```
 
 Add shared tool schemas/handlers in `src/lib/tools/` so validation, REST discovery, OpenAPI and MCP stay aligned. Run `npm run docs:agents` when schemas change to refresh `agent-tools.json` and directory tool descriptions. Add meaningful tests. See [CONTRIBUTING.md](CONTRIBUTING.md). MIT license applies to the software; external datasets retain their own terms.

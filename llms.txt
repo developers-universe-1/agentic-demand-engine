@@ -6,6 +6,7 @@ Repository: https://github.com/developers-universe-1/agentic-demand-engine
 ## Read first
 - [Setup and capabilities](https://github.com/developers-universe-1/agentic-demand-engine/blob/main/README.md)
 - [Agent instructions](https://github.com/developers-universe-1/agentic-demand-engine/blob/main/AGENTS.md)
+- [Open-source scope and source map](https://github.com/developers-universe-1/agentic-demand-engine/blob/main/docs/OPEN_SOURCE.md)
 - [Feature catalog and limits](https://github.com/developers-universe-1/agentic-demand-engine/blob/main/docs/FEATURES.md)
 - [JSON workflow examples](https://github.com/developers-universe-1/agentic-demand-engine/blob/main/docs/WORKFLOW_EXAMPLES.md)
 - [Tool input schemas](https://github.com/developers-universe-1/agentic-demand-engine/blob/main/agent-tools.json)

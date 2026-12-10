@@ -1,6 +1,6 @@
 # Contributing
 
-All implemented capabilities remain MIT licensed and available without a software subscription. Keep optional provider costs explicit.
+All implemented capabilities remain MIT licensed and available without a software subscription. Keep optional provider costs explicit. See [open-source scope and source map](docs/OPEN_SOURCE.md). Preserve the root MIT notice and dependency notices; do not introduce proprietary runtime packages, license-key feature gates or required hosted services for existing local tools.
 
 ```sh
 git clone https://github.com/developers-universe-1/agentic-demand-engine.git

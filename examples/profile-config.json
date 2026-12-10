@@ -1,0 +1,20 @@
+{
+  "name": "Founder engagement",
+  "profile_urls": [
+    "https://example.org/creators/outbound"
+  ],
+  "criteria": {
+    "titles": [
+      "Founder"
+    ]
+  },
+  "topic_keywords": [
+    "outbound"
+  ],
+  "source_ids": [
+    "profile-feed"
+  ],
+  "audience_id": "founder-engagers",
+  "min_fit_score": 60,
+  "min_engagement_score": 20
+}

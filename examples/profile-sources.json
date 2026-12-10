@@ -1,0 +1,9 @@
+[
+  {
+    "id": "profile-feed",
+    "namespace": "your-provider",
+    "type": "file",
+    "label": "Authorized normalized engagements",
+    "path": "engagements.json"
+  }
+]

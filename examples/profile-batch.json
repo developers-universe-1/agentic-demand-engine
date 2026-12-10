@@ -1,0 +1,26 @@
+{
+  "observed_at": "2026-12-09T12:00:00Z",
+  "posts": [
+    {
+      "post_id": "synthetic-post",
+      "author_profile_url": "https://example.org/creators/outbound",
+      "post_url": "https://example.org/posts/outbound",
+      "text": "Outbound systems discussion",
+      "published_at": "2026-12-08T12:00:00Z",
+      "engagements_complete": false,
+      "engagements": [
+        {
+          "kind": "comment",
+          "engagement_id": "synthetic-comment",
+          "comment_text": "I am looking for outbound recommendations",
+          "engager": {
+            "engager_id": "synthetic-founder",
+            "name": "Fictitious Founder",
+            "title": "Founder",
+            "profile_url": "https://example.org/people/founder"
+          }
+        }
+      ]
+    }
+  ]
+}
